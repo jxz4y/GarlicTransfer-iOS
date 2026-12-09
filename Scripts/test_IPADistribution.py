@@ -38,6 +38,13 @@ class DistributionTests(unittest.TestCase):
         app = metadata["apps"][0]
         entry = app["versions"][0]
         self.assertEqual(app["bundleIdentifier"], BUNDLE)
+        self.assertEqual(metadata["iconURL"], f"https://raw.githubusercontent.com/{repo}/"+ "a"*40 + "/Branding/AngelGarlic.webp")
+        self.assertEqual(app["iconURL"], metadata["iconURL"])
+        self.assertEqual(entry["date"], "2026-12-05T00:00:00Z")
+        self.assertEqual(app["versionDate"], entry["date"])
+        self.assertEqual(app["minOSVersion"], entry["minOSVersion"])
+        self.assertEqual(app["downloadURL"], entry["downloadURL"])
+        self.assertEqual(app["size"], entry["size"])
         self.assertEqual(entry["version"], "0.4.23")
         self.assertEqual(entry["buildVersion"], "275")
         self.assertEqual(entry["minOSVersion"], "17.0")

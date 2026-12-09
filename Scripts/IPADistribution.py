@@ -89,8 +89,13 @@ def source(path, info, privacy, permissions, repo, revision, date=None):
     require(info["CFBundleIdentifier"] == BUNDLE, "Unexpected bundle identifier")
     require(path.name in (f"GarlicTransfer-iOS-{version}.ipa", f"GarlicTransfer-iOS-{version}-b{build}.ipa"), "Unexpected IPA filename")
     site = f"https://github.com/{repo}"
-    icon = f"https://raw.githubusercontent.com/{repo}/{revision}/Branding/WindowsIcon.png"
+    icon = f"https://raw.githubusercontent.com/{repo}/{revision}/Branding/AngelGarlic.webp"
     date = date or datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+    # A full UTC ISO-8601 date also works with clients using strict date decoders.
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
+        date += "T00:00:00Z"
+    require(date.endswith("Z"), "Source date must use UTC")
+    datetime.datetime.fromisoformat(date.replace("Z", "+00:00"))
     entry = {
         "version": version, "buildVersion": build, "date": date,
         "downloadURL": f"{site}/releases/download/v{version}/{path.name}",
@@ -110,6 +115,7 @@ def source(path, info, privacy, permissions, repo, revision, date=None):
             "iconURL": icon, "tintColor": "#40C9D8", "category": "utilities",
             "versions": [entry],
             "version": version, "versionDate": date, "versionDescription": entry["localizedDescription"],
+            "minOSVersion": entry["minOSVersion"],
             "downloadURL": entry["downloadURL"], "size": entry["size"],
             "appPermissions": {"entitlements": sorted(set(permissions)), "privacy": privacy},
         }], "news": [],
