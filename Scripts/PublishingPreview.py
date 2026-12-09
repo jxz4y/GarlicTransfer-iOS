@@ -38,36 +38,47 @@ def bullets(notes):
     return "\n".join(lines) or "- Maintenance and stability improvements."
 
 def generated_notes(messages):
-    """Short, editable public notes. Never infer features from maintenance commits."""
-    ignored = r"^(docs|ci|chore|merge|test|build)(?:[(: ]|$)|\[skip ci\]|^Trigger (?:candidate|development) build|^(?:Integrate verified|Validate exact public release proof|Record |Cover exact run receipts|Accept only exact candidate-qualified|Route CI |Keep UI fix on dev)"
-    rewrites = (
-        (r"^(?:Repair candidate routing and reconcile successful promotion reruns|Fix publication recovery)", "Fixed release publishing and recovery."),
-        (r"^Omit build number from public release titles", "Simplified release titles."),
-        (r"^(?:Rename in-app Actions source to Developer|Use developer branch for Development updates and builds|Route Development builds and updater to dedicated dev branch)", "Improved developer updates."),
-        (r"^Remove obsolete duplicate public update button", "Cleaned up the publishing screen."),
-    )
+    """Only explicit public notes and reviewed user-facing commit summaries."""
+    ignored = r"^(docs|ci|chore|merge|test|build)(?:[(: ]|$)|\[skip ci\]"
+    reviewed = {
+        "support native resizing of existing game files in original cow experiment": "Added experimental resizing of original save files.",
+        "add verified official volunteer payload transport and receipt policy": "Added official GarlicSaves volunteer worker support.",
+        "add volunteer consent ui and protect personal jobs from worker conflicts": "Protected personal save jobs from volunteer worker conflicts.",
+        "add dedicated volunteer worker deployment logs": "Added volunteer worker activity logs.",
+        "add volunteer configuration draft and consented export": "Improved volunteer worker setup and configuration.",
+        "add experimental consent-based volunteer ftp configuration": "Improved volunteer worker setup and configuration.",
+        "support first-time volunteer worker setup with generated key": "Improved volunteer worker setup and configuration.",
+        "simplify volunteer setup and verify official payload version": "Improved volunteer worker setup and configuration.",
+        "add volunteer setup guide and in-app official key page": "Improved volunteer worker setup and configuration.",
+        "verify oracle authorization against the server": "Improved GarlicSaves authorization checks.",
+        "hide redundant oracle authorization status": "Simplified GarlicSaves authorization status.",
+        "add validated volunteer configuration text editor": "Improved volunteer worker setup and configuration.",
+        "restore default supporter card for unauthorized accounts": "Fixed supporter card display.",
+        "fix save grouping": "Fixed save grouping.",
+    }
     lines, seen = [], set()
     for message in messages:
-        first = message.splitlines()[0].strip() if message.splitlines() else ""
+        parts = message.splitlines()
+        first = parts[0].strip() if parts else ""
         if not first or re.search(ignored, first, re.I):
             continue
         first = re.sub(r"^(?:feat|fix|perf|refactor)(?:\([^)]*\))?:\s*", "", first, flags=re.I)
-        first = first.replace("<!--", "").replace("-->", "").strip()
-        for pattern, replacement in rewrites:
-            if re.search(pattern, first, re.I):
-                first = replacement
-                break
-        if not first:
-            continue
-        if len(first) > 120:
-            first = first[:117].rsplit(" ", 1)[0] + "..." if " " in first[:117] else first[:117] + "..."
-        key = first.rstrip(".").casefold()
-        if key not in seen:
-            seen.add(key)
-            lines.append(first)
-        if len(lines) == 6:
-            break
-    return "\n".join(lines) or "Maintenance and stability improvements."
+        # Future feature commits can supply a maintainer-written Release-note:
+        # trailer. Unreviewed commit subjects must never become public copy.
+        candidates = [line.strip()[len("Release-note:"):].strip() for line in parts[1:]
+                      if line.strip().lower().startswith("release-note:")]
+        if not candidates and first.lower() in reviewed:
+            candidates = [reviewed[first.lower()]]
+        for note in candidates:
+            if not note or len(note) > 120 or "<!--" in note or "-->" in note:
+                continue
+            key = note.rstrip(".").casefold()
+            if key not in seen:
+                seen.add(key)
+                lines.append(note)
+            if len(lines) == 6:
+                return "\n".join(lines)
+    return "\n".join(lines) or "No user-facing changes recorded."
 
 def history(version, build, notes, previous=""):
     entries = list(ENTRY.finditer(previous))
