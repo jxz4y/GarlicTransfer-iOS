@@ -377,7 +377,7 @@ enum NativeDownload {
                         let received=total+record.size-remaining
                         let expected=max(UInt64(entry.size),total+record.size)
                         let progress=TransferEstimate(received:received,expected:expected,elapsed:now-started)
-                        let amount=String(format:"%.1f / %.1f MiB",Double(received)/1048576,Double(expected)/1048576)
+                        let amount=String(format:"%.1f of %.1f MiB",Double(received)/1048576,Double(expected)/1048576)
                         let rate=progress.mibPerSecond.map{String(format:"%.1f MiB/s",$0)} ?? "Measuring speed"
                         let eta=progress.secondsRemaining.map{seconds in
                             seconds>=3600 ? "ETA > 1 hr" : String(format:"ETA %d:%02d",seconds/60,seconds%60)
