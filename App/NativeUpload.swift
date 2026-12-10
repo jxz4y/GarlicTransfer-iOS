@@ -62,10 +62,24 @@ private final class SourceRecords {
         return records
     }
     func receive(_ end:Date,idleTimeout:TimeInterval?=nil)async throws->Data {
-        let header=try await NativePairing.readAsync(fd,count:24,deadline:end,idleTimeout:idleTimeout)
+        let header:Data
+        if let idleTimeout {
+            header=try await NativePairing.readAsync(fd,count:24,deadline:end,idleTimeout:idleTimeout)
+        } else {
+            // The command channel can legitimately remain quiet while the data
+            // channel transfers images. Bound partial records, not that wait.
+            // Before payload starts, the parent approval/idle watchdog is active.
+            let first=try await NativePairing.readAsync(fd,count:1,deadline:end)
+            do {
+                header=first + (try await NativePairing.readAsync(fd,count:23,deadline:end,idleTimeout:60))
+            } catch let closed as NativePairing.SocketClosed {
+                // EOF after the first byte is not a clean record-boundary EOF.
+                throw NativePairing.SocketClosed(detail:closed.detail)
+            }
+        }
         let count=try PairingWire.recordSize(header,sequence:rx)
         let body:Data
-        do {body=try await NativePairing.readAsync(fd,count:count+16,deadline:end,idleTimeout:idleTimeout)}
+        do {body=try await NativePairing.readAsync(fd,count:count+16,deadline:end,idleTimeout:idleTimeout ?? 60)}
         catch let closed as NativePairing.SocketClosed {throw NativePairing.SocketClosed(detail:closed.detail)}
         let data=try PairingWire.openRecord(header:header,encrypted:body,key:keys.receiveKey,noncePrefix:keys.receiveNonce,sequence:rx)
         rx+=1;return data
@@ -78,7 +92,7 @@ private final class SourceRecords {
         var out=Data()
         while out.count<n {
             let chunk:Data
-            do {chunk=try await receive(end)}
+            do {chunk=try await receive(end,idleTimeout:60)}
             catch let closed as NativePairing.SocketClosed {throw NativePairing.SocketClosed(detail:closed.detail)}
             guard !chunk.isEmpty,chunk.count<=n-out.count else{throw WorkerError.invalid("Upload request length mismatch")}
             out.append(chunk)
@@ -349,7 +363,7 @@ enum NativeUpload {
                 var left=h.size
                 while left>0 {
                     let chunk:Data
-                    do {chunk=try await r.receive(end)}
+                    do {chunk=try await r.receive(end,idleTimeout:60)}
                     catch let closed as NativePairing.SocketClosed {throw NativePairing.SocketClosed(detail:closed.detail)}
                     guard !chunk.isEmpty,chunk.count<=left else{throw WorkerError.invalid("Invalid upload echo")}
                     try await r.send(chunk,end);left-=chunk.count
@@ -476,7 +490,9 @@ enum NativeUpload {
         let advertised=local6
         let approvalTimeout:TimeInterval=900
         let approvalEnd=ProcessInfo.processInfo.systemUptime+approvalTimeout
-        let end=Date().addingTimeInterval(approvalTimeout+3600),state=SourceState()
+        // Upstream PR #85 removes the overall upload deadline. Keep approval,
+        // handshake, inactivity and completion safeguards independent of elapsed time.
+        let end=Date.distantFuture,state=SourceState()
         await report("Source listening. On PS5 open Settings > System > System Software > Data Transfer, then select GarlicTransfer iOS. "+(advertised != nil ? "IPv4 and verified IPv6 ready." : "IPv4 only, some firmware may require IPv6."))
         try await withThrowingTaskGroup(of:Int.self){group in
             group.addTask {
