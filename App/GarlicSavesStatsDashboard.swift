@@ -137,6 +137,9 @@ import GarlicCore
             .init(label:"Weekly active users",value:s.wau.formatted(),icon:"person.2.wave.2")
         ]
     }
+    private func showsOperation(_ operation:String)->Bool {
+        !["reregion","save-swap","quickcodes"].contains(operation)
+    }
     private func operationLabel(_ operation:String)->String {
         switch operation {
         case "ppr_derive":return "PPR Derive"
@@ -193,7 +196,7 @@ import GarlicCore
                                     .padding(10).background(surface,in:panelShape).accessibilityElement(children:.combine)
                             }
                         }
-                        if !s.opStats.isEmpty {
+                        if s.opStats.contains(where:{showsOperation($0.operation)}) {
                             operationPanel(s)
                         }
                     } else if store.loading {
@@ -219,10 +222,11 @@ import GarlicCore
         }.tint(accent)
     }
     private func operationPanel(_ s:GarlicStatsSnapshot)->some View {
-        let maxCount=CGFloat(max(1,s.opStats.map(\.totalCount).max() ?? 1))
+        let visibleOperations=s.opStats.filter{showsOperation($0.operation)}
+        let maxCount=CGFloat(max(1,visibleOperations.map(\.totalCount).max() ?? 1))
         return VStack(alignment:.leading,spacing:14) {
             Text("Jobs by operation").garlicFont(.headline)
-            ForEach(s.opStats.sorted{$0.totalCount>$1.totalCount}){op in
+            ForEach(visibleOperations.sorted{$0.totalCount>$1.totalCount}){op in
                 VStack(alignment:.leading,spacing:5) {
                     HStack {
                         Text(LocalizedStringKey(operationLabel(op.operation))).garlicFont(.subheadline)
