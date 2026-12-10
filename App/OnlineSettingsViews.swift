@@ -11,12 +11,16 @@ import GarlicCore
     @State private var editingKey=false
     @State private var showingKey=false
     var body:some View {
+        Text("Use the official GarlicSaves server or a compatible HTTPS server you trust. Enter the server root URL, not the registration page.").garlicFont(.caption).foregroundStyle(.secondary)
         PrivacyTextField("Server URL",text:$server).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled().disabled(!model.canChangeWorkerOrigin)
             .onAppear{server=model.workerOrigin.absoluteString}
             .alert("Change worker server?",isPresented:$confirming) {
                 Button("Save"){do{try model.setWorkerOrigin(server);server=model.workerOrigin.absoluteString;keyDraft="";editingKey=false;showingKey=false;message="Server saved."}catch{message=error.localizedDescription}}
-                Button("Cancel",role:.cancel){}
+                Button("Cancel",role:.cancel){server=model.workerOrigin.absoluteString}
             } message:{Text("Only use a server you trust with your save files. Each server has separate authorization; your existing key is not sent to another server.")}
+        Button("Save server"){confirming=true}.disabled(!model.canChangeWorkerOrigin || server==model.workerOrigin.absoluteString || (try? OnlineNetworkSettings.origin(server))==nil)
+        Button("Restore default server"){server=OnlineNetworkSettings.defaultOrigin.absoluteString;confirming=true}.disabled(!model.canChangeWorkerOrigin || model.workerOrigin==OnlineNetworkSettings.defaultOrigin)
+        DisclosureGroup("Advanced server key") {
         LabeledContent("Server key",value:model.credentials==nil ? "Not configured" : "••••••••••••")
         if editingKey {
             HStack {
@@ -34,8 +38,7 @@ import GarlicCore
         } else {
             Button("Edit server key"){keyDraft=model.credentials?.worker_key ?? "";editingKey=true;showingKey=false}.disabled(!model.canChangeWorkerOrigin || server != model.workerOrigin.absoluteString)
         }
-        Button("Save server"){confirming=true}.disabled(!model.canChangeWorkerOrigin || server==model.workerOrigin.absoluteString)
-        Button("Restore default server"){server=OnlineNetworkSettings.defaultOrigin.absoluteString;confirming=true}.disabled(!model.canChangeWorkerOrigin)
+        }
         if !message.isEmpty {Text(model.localized(privacyMode ? "Hidden in Privacy mode" : message)).garlicFont(.caption).foregroundStyle(.secondary)}
         if !model.canChangeWorkerOrigin {Text("Finish queued jobs before switching servers or keys.").garlicFont(.caption).foregroundStyle(.secondary)}
     }

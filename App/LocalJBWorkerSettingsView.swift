@@ -92,7 +92,8 @@ import GarlicCore
                     Text("Select your jailbroken PS5. Start the official worker from Contribute as a Worker after setup.").garlicFont(.caption).foregroundStyle(.secondary)
                 }
             }
-            Section("Maximum JB firmware") {
+            Section("Advanced firmware settings") {
+                DisclosureGroup("Maximum JB firmware") {
                 TextField("13.60",text:$draft).keyboardType(.decimalPad).disabled(blocked)
                 Button("Save firmware limit") {
                     guard let value=JBFirmware.limit(draft) else{message="Enter a version such as 13.60.";return}
@@ -101,6 +102,7 @@ import GarlicCore
                 }.disabled(blocked || JBFirmware.limit(draft)==nil || draft==limit)
                 Button("Restore default firmware limit"){limit=JBFirmware.defaultLimit;draft=limit;message="Default firmware limit restored.";if !JBFirmware.eligible(savedFirmware,limit:limit){clearSelection()}}.disabled(blocked)
                 Text("This is a console eligibility filter, not a guarantee of jailbreak support.").garlicFont(.caption).foregroundStyle(.secondary)
+                }
             }
             Section("JB PS5") {
                 if let reason=model.localWorkerConfigurationBlockReason {
@@ -185,6 +187,12 @@ import GarlicCore
                 }
             }
             if !volunteerSetup {
+            Section("Local worker controls") {
+                Button("Start local helper"){confirmStart=true}.disabled(running || !model.canStartLocalHelper || model.localConfig==nil)
+                Button("Stop local helper",role:.destructive){invalidatePortChecks();model.stopLocalHelper()}.disabled(blocked || model.localConfig==nil)
+                Text(model.localized(privacyMode ? "Hidden in Privacy mode" : model.status)).garlicFont(.caption).foregroundStyle(.secondary)
+                Text("The PS5 must already be jailbroken with a compatible ELF listener. Local save processing is experimental. Only helpers started by the app are stopped automatically.").garlicFont(.caption).foregroundStyle(.secondary)
+            }
             Section("Local JB Worker diagnostics") {
                 Text("Read-only port checks. Running diagnostics does not deploy the helper, even with automatic deployment enabled.").garlicFont(.caption).foregroundStyle(.secondary)
                 if let checkedAt {LabeledContent("Last checked",value:checkedAt.formatted(date:.omitted,time:.standard))}
@@ -229,7 +237,8 @@ import GarlicCore
                 Button("Open iOS app settings"){if let url=URL(string:UIApplication.openSettingsURLString){openURL(url)}}
                 Text("A successful response confirms network access; missing replies do not prove permission was denied. Oracle and shutdown TCP checks do not execute operations.").garlicFont(.caption).foregroundStyle(.secondary)
             }
-            Section("Local worker controls") {
+            Section("Advanced worker settings") {
+                DisclosureGroup("Local worker controls") {
                 if LocalJBSession.experimentalAvailable {
                     Toggle("Experimental helper v1.7.5",isOn:$experimentalHelper).disabled(blocked)
                     if model.useLocalWorker {
@@ -242,10 +251,7 @@ import GarlicCore
                 Toggle("Automatically deploy helper",isOn:$autoDeploy).disabled(blocked)
                 Stepper("Payload port: \(String(loaderPort))",value:$loaderPort,in:1...65535).disabled(blocked)
                 Toggle("Stop app-started helper after work",isOn:$autoStop).disabled(blocked)
-                Button("Start local helper"){confirmStart=true}.disabled(running || !model.canStartLocalHelper || model.localConfig==nil)
-                Button("Stop local helper",role:.destructive){invalidatePortChecks();model.stopLocalHelper()}.disabled(blocked || model.localConfig==nil)
-                Text(model.localized(privacyMode ? "Hidden in Privacy mode" : model.status)).garlicFont(.caption).foregroundStyle(.secondary)
-                Text("The PS5 must already be jailbroken with a compatible ELF listener. Local save processing is experimental. Only helpers started by the app are stopped automatically.").garlicFont(.caption).foregroundStyle(.secondary)
+                }
             }
             Section("Local JB testing") {
                 NavigationLink {TesterDiagnosticsView(model:model,localJB:true)} label:{

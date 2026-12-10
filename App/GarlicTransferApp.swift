@@ -669,7 +669,7 @@ struct Item: Codable, QueueSubmissionEntry {
     @Published private(set) var proxyAddress=OnlineNetworkSettings.savedProxy?.address ?? ""
     @Published private(set) var uiLanguage=UserDefaults.standard.string(forKey:"uiLanguage") ?? "auto"
     var workerDashboard:URL {workerOrigin.appendingPathComponent("dashboard")}
-    var canChangeWorkerOrigin:Bool {!busy && queueAvailable && !revocationCleanupPending && !items.contains(where:{QueueRecovery.isActivePhase($0.phase)})}
+    var canChangeWorkerOrigin:Bool {!busy && !searching && !pairing && !uploadReviewActive && !authorizationInProgress && queueAvailable && !revocationCleanupPending && !items.contains(where:{QueueRecovery.isActivePhase($0.phase)})}
     func setUILanguage(_ value:String) {
         guard AppLocalization.languages.contains(value) else{return}
         uiLanguage=value;UserDefaults.standard.set(value,forKey:"uiLanguage")
@@ -5008,9 +5008,13 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
     private var garlicSavesSettings:some View {
         List {
             Group {
-            Section("GarlicSaves") {
+            Section("Hosted server") {
+                LabeledContent("Server",value:privacyMode && !model.officialHostedQueue ? model.localized("Hidden in Privacy mode") : (model.officialHostedQueue ? "GarlicSaves" : model.workerOrigin.absoluteString))
+                DisclosureGroup("Server settings") {
+                    RemoteOracleSettingsView(model:model)
+                }
                 Label(LocalizedStringKey(model.garlicSavesAuthorizationLabel),systemImage:model.garlicSavesAuthorizationState == .verified ? "checkmark.shield" : (model.garlicSavesAuthorizationState == .checking ? "arrow.triangle.2.circlepath" : "exclamationmark.circle"))
-                Button(model.credentials==nil ? "Authorize this installation" : "Reauthorize GarlicSaves") {model.authorize()}.disabled(model.busy)
+                Button(model.credentials==nil ? "Authorize this installation" : (model.officialHostedQueue ? "Reauthorize GarlicSaves" : "Reauthorize server")) {model.authorize()}.disabled(model.busy)
                 if let code = model.authorization {
                     Text((privacyMode ? model.localized("Hidden in Privacy mode") : "Code \(code.user_code)")).textSelection(.enabled)
                     Link("Open approval page",destination:code.verification_uri)
@@ -5025,15 +5029,20 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     Text(model.localized(GarlicSavesAuthorizationState.reauthorizeMessage)).garlicFont(.caption).foregroundStyle(.secondary)
                 }
                 if model.authorizationInProgress {Button("Cancel",role:.cancel){model.cancel()}}
-                Link("GarlicSaves dashboard",destination:model.workerDashboard)
-                NavigationLink {VolunteerWorkerSettingsView(model:model)} label:{
-                    settingsRow("Contribute as a Worker",symbol:"heart.circle")
-                }
-                Button {showGarlicSavesStats=true} label:{
-                    settingsRow("GarlicSaves Stats",symbol:"chart.bar.xaxis")
+                if model.officialHostedQueue {
+                    Link("GarlicSaves dashboard",destination:model.workerDashboard)
+                    Button {showGarlicSavesStats=true} label:{
+                        settingsRow("GarlicSaves Stats",symbol:"chart.bar.xaxis")
+                    }
+                } else {
+                    Link("Server dashboard",destination:model.workerDashboard)
                 }
             }
             Section("Local JB Worker - Experimental") {
+                NavigationLink(value:SettingsPage.localWorker) {
+                    settingsRow("Configure JB worker",symbol:"gamecontroller",detail:model.localConfig == nil ? model.localized("Not configured") : (privacyMode ? model.localized("Hidden") : model.localConfig?.ip))
+                }
+                Text("Select your jailbroken PS5 and start the local helper before enabling local processing.").garlicFont(.caption).foregroundStyle(.secondary)
                 Toggle("Local save processing",isOn:Binding(get:{model.useLocalWorker},set:{local in
                     if !local && model.interruptedLocalSwitchCount>0 {
                         confirmLocalBackendSwitch=true
@@ -5041,19 +5050,23 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                         do{try model.selectBackend(local:local);oracleMessage=""}catch{oracleMessage=error.localizedDescription}
                     }
                 })).disabled(!model.canSwitchBackend)
-                Text("Decrypt, encrypt and resign locally. Turn off to process saves through GarlicSaves.").garlicFont(.caption).foregroundStyle(.secondary)
+                Text("Decrypt, encrypt and resign using your JB PS5. When off, saves use the selected hosted server.").garlicFont(.caption).foregroundStyle(.secondary)
                 if !model.authorizationInProgress,let reason=model.backendSwitchBlockReason {
                     Text(model.localized(reason)).garlicFont(.caption).foregroundStyle(.orange)
-                }
-                NavigationLink(value:SettingsPage.localWorker) {
-                    settingsRow("Configure JB worker",symbol:"gamecontroller",detail:privacyMode ? (model.localConfig == nil ? nil : "Hidden") : model.localConfig?.ip)
                 }
                 Toggle("Local transfer Oracle",isOn:Binding(get:{model.useLocalTransferOracle},set:{local in
                     do{try model.selectTransferOracle(local:local);oracleMessage=""}catch{oracleMessage=error.localizedDescription}
                 })).disabled(!model.canSwitchTransferOracle)
-                Text("Use the JB PS5 for pairing and transfer session keys. Turn off to use GarlicSaves for transfers without changing save processing.").garlicFont(.caption).foregroundStyle(.secondary)
-                Text("Recommended on 5.50 while local transfer key derivation is under investigation: local save processing on, local transfer Oracle off.").garlicFont(.caption).foregroundStyle(.secondary)
+                Text("Use your JB PS5 for pairing and transfer keys. When off, transfers use the selected hosted server.").garlicFont(.caption).foregroundStyle(.secondary)
+                if model.localConfig != nil,model.localConfig?.ip != nil {
+                    Text("Recommended on 5.50 while local transfer key derivation is under investigation: local save processing on, local transfer Oracle off.").garlicFont(.caption).foregroundStyle(.secondary)
+                }
                 if !oracleMessage.isEmpty {Text(model.localized(privacyMode ? "Hidden in Privacy mode" : oracleMessage)).garlicFont(.caption).foregroundStyle(.secondary)}
+            }
+            Section("GarlicSaves") {
+                NavigationLink {VolunteerWorkerSettingsView(model:model)} label:{
+                    settingsRow("Contribute as a Worker",symbol:"heart.circle")
+                }
             }
             }.listRowBackground(usesCustomSurfaces ? surface : nil)
         }.listStyle(.insetGrouped).modifier(EBTListStyle(enabled:usesEBT && model.paletteColor("background")==nil,skinBackground:skinListBackground)).navigationTitle("Oracle")
@@ -5066,13 +5079,13 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                 }
             }
             .sheet(isPresented:$showGarlicSavesStats) {GarlicSavesStatsDashboard(accent:accent,surface:surface,background:background)}
-            .confirmationDialog("Switch to GarlicSaves?",isPresented:$confirmLocalBackendSwitch,titleVisibility:.visible) {
+            .confirmationDialog("Switch to hosted server?",isPresented:$confirmLocalBackendSwitch,titleVisibility:.visible) {
                 Button("Switch and requeue interrupted saves") {
                     do{try model.selectBackend(local:false,requeueInterruptedLocal:true);oracleMessage=""}catch{oracleMessage=error.localizedDescription}
                 }
                 Button("Cancel",role:.cancel) {}
             } message:{
-                Text("Interrupted local saves will return to the pending queue. Original files and completed results are kept. Nothing is uploaded until you manually start the queue with GarlicSaves.")
+                Text("Interrupted local saves will return to the pending queue. Original files and completed results are kept. Nothing is uploaded until you manually start the queue with the selected server.")
             }
 
     }
