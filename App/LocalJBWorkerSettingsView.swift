@@ -193,7 +193,7 @@ import GarlicCore
                 Text(model.localized(privacyMode ? "Hidden in Privacy mode" : model.status)).garlicFont(.caption).foregroundStyle(.secondary)
                 Text("The PS5 must already be jailbroken with a compatible ELF listener. Local save processing is experimental. Only helpers started by the app are stopped automatically.").garlicFont(.caption).foregroundStyle(.secondary)
             }
-            Section("Local JB Worker diagnostics") {
+            Section("Local worker diagnostics") {
                 Text("Read-only port checks. Running diagnostics does not deploy the helper, even with automatic deployment enabled.").garlicFont(.caption).foregroundStyle(.secondary)
                 if let checkedAt {LabeledContent("Last checked",value:checkedAt.formatted(date:.omitted,time:.standard))}
                 Button("Run all JB diagnostics"){test()}.disabled(inspectionBlocked || (savedIP.isEmpty && manualIP.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty))
@@ -268,7 +268,7 @@ import GarlicCore
                 }
             }
             }.listRowBackground(palette.card)
-        }.garlicListBackground(palette.background).navigationTitle(model.localized(volunteerSetup ? "Configure JB PS5" : "Local JB Worker - Experimental")).onAppear{draft=limit;manualIP=savedIP;manualFirmware=JBFirmware(savedFirmware)?.description ?? ""}
+        }.garlicListBackground(palette.background).navigationTitle(model.localized(volunteerSetup ? "Configure JB PS5" : "Jailbroken PS5 - Experimental")).onAppear{draft=limit;manualIP=savedIP;manualFirmware=JBFirmware(savedFirmware)?.description ?? ""}
         .confirmationDialog("Confirm direct PS5 connection",isPresented:$confirmDirect,titleVisibility:.visible){
             Button("Connect to my jailbroken PS5"){direct()}
             Button("Cancel",role:.cancel){}

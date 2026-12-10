@@ -3895,7 +3895,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                             if model.transferOracleVolunteerBlocked {
                                 Text("Stop the volunteer worker before transferring saves to or from that PS5.").garlicFont(.subheadline)
                             } else {
-                                Text(model.localized(model.useLocalTransferOracle ? (model.transferBackendReady ? "Local JB Worker selected" : "Select a JB PS5") : model.garlicSavesHomeAuthorizationLabel)).garlicFont(.subheadline)
+                                Text(model.localized(model.useLocalTransferOracle ? (model.transferBackendReady ? "Jailbroken PS5 selected" : "Select a JB PS5") : model.garlicSavesHomeAuthorizationLabel)).garlicFont(.subheadline)
                             }
                         }
                         Spacer()
@@ -3916,7 +3916,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                         HStack {
                             Image(systemName:"gamecontroller").foregroundStyle(accent)
                             VStack(alignment:.leading,spacing:4){
-                                Text("Local JB Worker").garlicFont(.headline)
+                                Text("Jailbroken PS5").garlicFont(.headline)
                                 if let config=model.localConfig {
                                     Text(privacyMode ? "Configured — IP hidden" : "Configured — "+config.ip).garlicFont(.caption).foregroundStyle(.secondary)
                                     Text("Worker configuration is separate from transfer pairing. Run JB diagnostics to verify the live connection.").garlicFont(.caption).foregroundStyle(.secondary)
@@ -5034,16 +5034,21 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                 if model.authorizationInProgress {Button("Cancel",role:.cancel){model.cancel()}}
                 if model.officialHostedQueue {
                     Link("GarlicSaves dashboard",destination:model.workerDashboard)
-                    Button {showGarlicSavesStats=true} label:{
-                        settingsRow("GarlicSaves Stats",symbol:"chart.bar.xaxis")
-                    }
                 } else {
                     Link("Server dashboard",destination:model.workerDashboard)
                 }
+                NavigationLink {VolunteerWorkerSettingsView(model:model)} label:{
+                    settingsRow("Contribute as a Worker",symbol:"heart.circle")
+                }
+                if model.officialHostedQueue {
+                    Button {showGarlicSavesStats=true} label:{
+                        settingsRow("GarlicSaves Stats",symbol:"chart.bar.xaxis")
+                    }
+                }
             }
-            Section("Local JB Worker - Experimental") {
+            Section("Jailbroken PS5 - Experimental") {
                 NavigationLink(value:SettingsPage.localWorker) {
-                    settingsRow("Configure JB worker",symbol:"gamecontroller",detail:model.localConfig == nil ? model.localized("Not configured") : (privacyMode ? model.localized("Hidden") : model.localConfig?.ip))
+                    settingsRow("Configure JB PS5",symbol:"gamecontroller",detail:model.localConfig == nil ? model.localized("Not configured") : (privacyMode ? model.localized("Hidden") : model.localConfig?.ip))
                 }
                 Text("Select your jailbroken PS5 and start the local helper before enabling local processing.").garlicFont(.caption).foregroundStyle(.secondary)
                 Toggle("Local save processing",isOn:Binding(get:{model.useLocalWorker},set:{local in
@@ -5065,11 +5070,6 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     Text("Recommended on 5.50 while local transfer key derivation is under investigation: local save processing on, local transfer Oracle off.").garlicFont(.caption).foregroundStyle(.secondary)
                 }
                 if !oracleMessage.isEmpty {Text(model.localized(privacyMode ? "Hidden in Privacy mode" : oracleMessage)).garlicFont(.caption).foregroundStyle(.secondary)}
-            }
-            Section("GarlicSaves") {
-                NavigationLink {VolunteerWorkerSettingsView(model:model)} label:{
-                    settingsRow("Contribute as a Worker",symbol:"heart.circle")
-                }
             }
             }.listRowBackground(usesCustomSurfaces ? surface : nil)
         }.listStyle(.insetGrouped).modifier(EBTListStyle(enabled:usesEBT && model.paletteColor("background")==nil,skinBackground:skinListBackground)).navigationTitle("Oracle")

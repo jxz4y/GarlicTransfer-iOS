@@ -1593,3 +1593,8 @@
 "This requests a public release only if every server-side gate passes." = "只有通过服务器端所有发布条件，才会请求公开发布。";
 "Developer" = "开发者";
 "Checking developer builds…" = "正在检查开发版本…";
+
+"Jailbroken PS5 - Experimental" = "已越狱 PS5 - 实验性";
+"Jailbroken PS5" = "已越狱 PS5";
+"Jailbroken PS5 selected" = "已选择越狱 PS5";
+"Local worker diagnostics" = "本地工作器诊断";

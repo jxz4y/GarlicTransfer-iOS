@@ -1593,3 +1593,8 @@
 "This requests a public release only if every server-side gate passes." = "This requests a public release only if every server-side gate passes.";
 "Developer" = "Developer";
 "Checking developer builds…" = "Checking developer builds…";
+
+"Jailbroken PS5 - Experimental" = "Jailbroken PS5 - Experimental";
+"Jailbroken PS5" = "Jailbroken PS5";
+"Jailbroken PS5 selected" = "Jailbroken PS5 selected";
+"Local worker diagnostics" = "Local worker diagnostics";
