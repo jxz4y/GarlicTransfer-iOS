@@ -3895,7 +3895,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                             if model.transferOracleVolunteerBlocked {
                                 Text("Stop the volunteer worker before transferring saves to or from that PS5.").garlicFont(.subheadline)
                             } else {
-                                Text(model.localized(model.useLocalTransferOracle ? (model.transferBackendReady ? "Jailbroken PS5 selected" : "Select a JB PS5") : model.garlicSavesHomeAuthorizationLabel)).garlicFont(.subheadline)
+                                Text(model.localized(model.useLocalTransferOracle ? (model.transferBackendReady ? "Personal Jailbreak Helper selected" : "Select a JB PS5") : model.garlicSavesHomeAuthorizationLabel)).garlicFont(.subheadline)
                             }
                         }
                         Spacer()
@@ -3916,7 +3916,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                         HStack {
                             Image(systemName:"gamecontroller").foregroundStyle(accent)
                             VStack(alignment:.leading,spacing:4){
-                                Text("Jailbroken PS5").garlicFont(.headline)
+                                Text("Personal Jailbreak Helper").garlicFont(.headline)
                                 if let config=model.localConfig {
                                     Text(privacyMode ? "Configured — IP hidden" : "Configured — "+config.ip).garlicFont(.caption).foregroundStyle(.secondary)
                                     Text("Worker configuration is separate from transfer pairing. Run JB diagnostics to verify the live connection.").garlicFont(.caption).foregroundStyle(.secondary)
@@ -5046,7 +5046,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     }
                 }
             }
-            Section("Jailbroken PS5 - Experimental") {
+            Section("Personal Jailbreak Helper - Experimental") {
                 NavigationLink(value:SettingsPage.localWorker) {
                     settingsRow("Configure JB PS5",symbol:"gamecontroller",detail:model.localConfig == nil ? model.localized("Not configured") : (privacyMode ? model.localized("Hidden") : model.localConfig?.ip))
                 }

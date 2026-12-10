@@ -268,7 +268,7 @@ import GarlicCore
                 }
             }
             }.listRowBackground(palette.card)
-        }.garlicListBackground(palette.background).navigationTitle(model.localized(volunteerSetup ? "Configure JB PS5" : "Jailbroken PS5 - Experimental")).onAppear{draft=limit;manualIP=savedIP;manualFirmware=JBFirmware(savedFirmware)?.description ?? ""}
+        }.garlicListBackground(palette.background).navigationTitle(model.localized(volunteerSetup ? "Configure JB PS5" : "Personal Jailbreak Helper - Experimental")).onAppear{draft=limit;manualIP=savedIP;manualFirmware=JBFirmware(savedFirmware)?.description ?? ""}
         .confirmationDialog("Confirm direct PS5 connection",isPresented:$confirmDirect,titleVisibility:.visible){
             Button("Connect to my jailbroken PS5"){direct()}
             Button("Cancel",role:.cancel){}

@@ -1594,7 +1594,9 @@
 "Developer" = "Desarrollador";
 "Checking developer builds…" = "Comprobando compilaciones de desarrollo…";
 
-"Jailbroken PS5 - Experimental" = "PS5 con jailbreak - Experimental";
-"Jailbroken PS5" = "PS5 con jailbreak";
-"Jailbroken PS5 selected" = "PS5 con jailbreak seleccionada";
+"Personal Jailbreak Helper - Experimental" = "Asistente personal de jailbreak - Experimental";
+
+"Personal Jailbreak Helper" = "Asistente personal de jailbreak";
+
+"Personal Jailbreak Helper selected" = "Asistente personal de jailbreak seleccionado";
 "Local worker diagnostics" = "Diagnóstico del worker local";
