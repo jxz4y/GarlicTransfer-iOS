@@ -67,3 +67,26 @@ class PublishingPreviewTests(unittest.TestCase):
         for version, build, notes in [("00.4.23","369",""),("0.4.23","107",""),("0.4.23","0369",""),("0.4.23","369","<!-- bad -->")]:
             with self.assertRaises(ValueError):
                 validate(version, build, notes)
+
+    def test_first_public_release_migration(self):
+        from PublishingPreview import normalize_previous
+        body = ("## First Public Release\n\nGarlicTransfer is now available for iPhone and iPad.\n\n"
+                "v0.4.24\nLatest build: 529\n\n### What's Changed\n\n- Old notes\n\n"
+                "<!-- garlic-source:" + "a"*40 + " -->\n\n"
+                "<!-- garlic-promotion-run:123 -->\n"
+                "<!-- garlic-update-signature:" + "A"*86 + "== -->\n")
+        assets = [{"name": "GarlicTransfer-iOS-0.4.24-b529.ipa"},
+                  {"name": "GarlicTransfer-iOS-0.4.24-b529.ipa.sha256",
+                   "label": "SHA-256 checksum (build 529, run 122)"}]
+        old = normalize_previous(body.replace("\n", "\r\n"), "0.4.24", assets)
+        result = history("0.4.24", "530", "New notes", old)
+        self.assertIn("### Build 529 - Initial release", result)
+        self.assertIn("- Old notes", result)
+        self.assertIn("GarlicTransfer is now available", result)
+        self.assertNotIn("garlic-update-signature", result)
+        with self.assertRaises(ValueError):
+            normalize_previous(body, "0.4.24", [])
+        with self.assertRaises(ValueError):
+            history("0.4.24", "529", "Duplicate", old)
+        with self.assertRaises(ValueError):
+            history("0.4.24", "530", "New", normalize_previous(body.replace("First Public Release", "Unmanaged"), "0.4.24", assets))

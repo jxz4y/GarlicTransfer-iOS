@@ -69,6 +69,31 @@ def generated_notes(messages):
             break
     return "\n".join(lines) or "Maintenance and stability improvements."
 
+def normalize_previous(previous, version, assets):
+    """Recognize the signed first-public-release layout, not arbitrary notes."""
+    previous = previous.replace("\r\n", "\n")
+    legacy = re.fullmatch(
+        r"## First Public Release\n\n([^\n]+)\n\nv" + re.escape(version)
+        + r"\nLatest build: ([1-9][0-9]*)\n\n### What's Changed\n\n"
+        + r"((?:- [^\n]+\n)+)\n<!-- garlic-source:[a-f0-9]{40} -->\n\n"
+        + r"<!-- garlic-promotion-run:([1-9][0-9]*) -->\n"
+        + r"<!-- garlic-update-signature:[A-Za-z0-9+/]{86}== -->\n?",
+        previous)
+    if legacy:
+        intro, old_build, notes, _ = legacy.groups()
+        name = public_ipa_name(version, old_build, "stable")
+        # Promotion run and preparation run are distinct; require the exact
+        # build and a complete recognized asset pair, not equality of run IDs.
+        pairs = [a for a in assets if a.get("name") == name + ".sha256"
+                 and re.fullmatch(r"SHA-256 checksum \(build " + old_build + r", run [1-9][0-9]*\)", a.get("label") or "")]
+        images = [a for a in assets if a.get("name") == name]
+        if len(pairs) != 1 or len(images) != 1:
+            raise ValueError("First public release asset history mismatch; review manually")
+        return (f"## v{version}\nLatest build: {old_build}\n\n"
+                f"### Build {old_build} - Initial release\n{intro}\n\n"
+                f"#### What's Changed\n\n{notes.rstrip()}")
+    return previous
+
 def history(version, build, notes, previous=""):
     entries = list(ENTRY.finditer(previous))
     if previous.strip() and not entries:
@@ -155,6 +180,9 @@ def plan_release(repo, sha, kind, version, build, notes, update_readme, simulate
         else:
             commits = fetch(f"repos/{repo}/commits?sha={sha}&per_page=20")
         notes = generated_notes(c["commit"]["message"] for c in commits)
+    if current and kind == "stable":
+        previous = normalize_previous(previous, version, current.get("assets", []))
+    previous = previous.replace("\r\n", "\n")
     previous = re.sub(r"(?m)^<!-- garlic-source:[a-f0-9]{40} -->\n?", "", previous)
     previous = re.sub(r"(?m)^<!-- garlic-promotion-run:[1-9][0-9]* -->\n?", "", previous)
     previous = re.sub(r"(?m)^<!-- garlic-update-signature:[A-Za-z0-9+/]{86}== -->\n?", "", previous)

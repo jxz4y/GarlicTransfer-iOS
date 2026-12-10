@@ -197,7 +197,7 @@ jobs:
               return ""
 
           def error_excerpt(job):
-              diagnostics, general, summaries = [], [], []
+              diagnostics, exceptions, general, summaries = [], [], [], []
               def add(line):
                   line = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", line)
                   line = re.sub(r"^.*?\d{4}-\d{2}-\d{2}T\d\d:\d\d:\d\d(?:\.\d+)?Z\s+", "", line)
@@ -207,12 +207,14 @@ jobs:
                       return
                   if re.search(r"(?i)(?:token|password|secret|authorization|api[_-]?key|credential)\s*[:=]", line):
                       return
-                  if not re.search(r"(?i)(?:##\[error\]|(?:^|\s)(?:fatal )?error\s*:|assertion failed|test case .* failed|fatal:|xcodebuild: error|gh: |process completed with exit code|BUILD FAILED)", line):
+                  if not re.search(r"(?i)(?:##\[error\]|(?:^|\s)(?:fatal )?error\s*:|(?:^|\s)(?:ValueError|RuntimeError|AssertionError|OSError|KeyError|TypeError|FileNotFoundError|SystemExit):|assertion failed|test case .* failed|fatal:|xcodebuild: error|gh: |process completed with exit code|BUILD FAILED)", line):
                       return
                   line = scrub(line.replace("##[error]", "").strip())
                   line = re.sub(r"/(?:Users/runner|home/runner)/work/[^/]+/[^/]+/", "", line)
                   if re.search(r"(?i)\.(?:swift|m|mm|h|c|cpp):\d+(?::\d+)?:\s*(?:fatal )?error:", line):
                       bucket = diagnostics
+                  elif re.match(r"^(?:ValueError|RuntimeError|AssertionError|OSError|KeyError|TypeError|FileNotFoundError|SystemExit):", line):
+                      bucket = exceptions
                   elif re.search(r"(?i)process completed with exit code|BUILD FAILED", line):
                       bucket = summaries
                   else:
@@ -234,7 +236,7 @@ jobs:
                               message = note.get("message", "")
                               for line in message.splitlines()[:5]:
                                   add(f'{path}:{note.get("start_line", 1)}: error: {line}')
-              lines = diagnostics + general + summaries
+              lines = diagnostics + exceptions + general + summaries
               if not lines:
                   if raw:
                       return "No explicit error found in the available log. Open the failed job for details."
@@ -392,7 +394,7 @@ jobs:
                   title, color = ("✅ Prepared IPA ready", 0x23A559) if status == "success" and prepared_job.get("conclusion") == "success" else ("❌ Publishing rehearsal failed", 0xED4245)
                   distribution = "Test IPA only - nothing published"
                   expected_version, build_number = None, None
-                  if status == "success" and packaged:
+                  if build_ok and packaged:
                       candidates = set()
                       for a in artifacts.get("artifacts", []):
                           match = re.fullmatch(r"GarlicTransfer-iOS-((?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*))-b([1-9][0-9]{2,8})(?:\.ipa)?", a.get("name", ""))
