@@ -401,7 +401,7 @@ enum NativeUpload {
                                 try await r.send(chunk,end);remaining-=n;count+=UInt64(n)
                             }
                             await state.imageSent(item.size)
-                            await report("Sent \(count/1048576) / \(snapshot.bytes/1048576) MiB — \(item.file)")
+                            await report("Sent \(count/1048576) of \(snapshot.bytes/1048576) MiB — \(item.file)")
                         }
                     }
                     guard let final=PairingWire.hexBytes(snapshot.manifest.final_header) else{throw WorkerError.invalid("Missing original transfer end record")}
