@@ -2,12 +2,15 @@ import Foundation
 
 public enum DeviceAuthorizationError: LocalizedError, Equatable {
     case invalidRequest, denied, missingCode, expiredCode, requestLimit, unexpectedStatus(Int)
+    case customCodeEndpointNotFound, customTokenEndpointNotFound
 
     public var errorDescription:String? {
         switch self {
         case .invalidRequest:return "GarlicSaves rejected the device authorization request."
         case .denied:return "GarlicSaves authorization was denied. Request a new code to try again."
         case .missingCode:return "GarlicSaves could not find this device code. Request a new code."
+        case .customCodeEndpointNotFound:return "The selected server returned HTTP 404 for /api/v1/device/code. Ask its administrator whether device authorization is supported."
+        case .customTokenEndpointNotFound:return "The selected server returned HTTP 404 for /api/v1/device/token. Request a new code or contact its administrator."
         case .expiredCode:return "This GarlicSaves device code expired or was already used. Request a new code."
         case .requestLimit:return "GarlicSaves device-code request limit reached. Wait before requesting a new code."
         case .unexpectedStatus(let status):return "GarlicSaves authorization failed (HTTP \(status))."

@@ -1641,3 +1641,7 @@
 "Requeue failed saves" = "Remettre les sauvegardes en échec dans la file";
 "Requeue failed saves?" = "Remettre les sauvegardes en échec dans la file ?";
 "Original files are kept. No jobs will be submitted until you manually start the queue." = "Les fichiers originaux sont conservés. Aucune tâche ne sera envoyée avant le démarrage manuel de la file.";
+
+// Custom server authorization errors
+"The selected server returned HTTP 404 for /api/v1/device/code. Ask its administrator whether device authorization is supported." = "Le serveur sélectionné a renvoyé HTTP 404 pour /api/v1/device/code. Demandez à son administrateur si l’autorisation des appareils est prise en charge.";
+"The selected server returned HTTP 404 for /api/v1/device/token. Request a new code or contact its administrator." = "Le serveur sélectionné a renvoyé HTTP 404 pour /api/v1/device/token. Demandez un nouveau code ou contactez son administrateur.";

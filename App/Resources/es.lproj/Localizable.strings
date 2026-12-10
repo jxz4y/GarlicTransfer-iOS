@@ -1641,3 +1641,7 @@
 "Requeue failed saves" = "Volver a poner en cola las partidas fallidas";
 "Requeue failed saves?" = "¿Volver a poner en cola las partidas fallidas?";
 "Original files are kept. No jobs will be submitted until you manually start the queue." = "Se conservan los archivos originales. No se enviará ningún trabajo hasta que inicies manualmente la cola.";
+
+// Custom server authorization errors
+"The selected server returned HTTP 404 for /api/v1/device/code. Ask its administrator whether device authorization is supported." = "El servidor seleccionado devolvió HTTP 404 en /api/v1/device/code. Pregunta a su administrador si admite la autorización de dispositivos.";
+"The selected server returned HTTP 404 for /api/v1/device/token. Request a new code or contact its administrator." = "El servidor seleccionado devolvió HTTP 404 en /api/v1/device/token. Solicita un código nuevo o contacta con su administrador.";

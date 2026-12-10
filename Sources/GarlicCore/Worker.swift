@@ -415,6 +415,9 @@ public final class WorkerClient: @unchecked Sendable {
             await WorkerAPILimits.shared.throttleDeviceCode(origin:origin,retryAfter:http.value(forHTTPHeaderField:"Retry-After"))
             throw DeviceAuthorizationError.requestLimit
         }
+        if http.statusCode==404 && origin != OnlineNetworkSettings.defaultOrigin {
+            throw DeviceAuthorizationError.customCodeEndpointNotFound
+        }
         if http.statusCode != 200 && http.statusCode != 201 {
             _=try WorkerAuthorizationPolicy.poll(status:http.statusCode,interval:3,retryAfter:nil)
             throw DeviceAuthorizationError.unexpectedStatus(http.statusCode)
@@ -452,6 +455,9 @@ public final class WorkerClient: @unchecked Sendable {
                 return result
             }
             guard Date()<deadline else{throw DeviceAuthorizationError.expiredCode}
+            if http.statusCode==404 && origin != OnlineNetworkSettings.defaultOrigin {
+                throw DeviceAuthorizationError.customTokenEndpointNotFound
+            }
             switch try WorkerAuthorizationPolicy.poll(status:http.statusCode,interval:interval,retryAfter:http.value(forHTTPHeaderField:"Retry-After")) {
             case .wait(let delay):wait=delay
             case .authorized:

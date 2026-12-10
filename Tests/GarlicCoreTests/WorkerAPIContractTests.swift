@@ -111,6 +111,44 @@ final class WorkerAPIContractTests:XCTestCase {
         }
     }
 
+    func testCustomOriginCodeRequest404IsNotReportedAsMissingIssuedCode()async {
+        let calls=RequestCounter()
+        let (worker,host)=client {request in
+            calls.add()
+            XCTAssertEqual(request.url?.path,"/api/v1/device/code")
+            XCTAssertEqual(request.httpMethod,"POST")
+            return (404,[:],Data())
+        }
+        defer{ContractURLProtocol.set(host,nil)}
+        do {
+            _=try await worker.authorize()
+            XCTFail("Expected custom server code endpoint error")
+        } catch {XCTAssertEqual(error as? DeviceAuthorizationError,.customCodeEndpointNotFound)}
+        XCTAssertEqual(calls.value,1)
+    }
+
+    func testCustomOriginPoll404StopsWithoutRetryOrFallback()async throws {
+        let calls=RequestCounter()
+        let (worker,host)=client {request in
+            calls.add()
+            XCTAssertEqual(request.httpMethod,"POST")
+            XCTAssertNil(request.value(forHTTPHeaderField:"X-Worker-Key"))
+            if request.url?.path=="/api/v1/device/code",let host=request.url?.host {
+                let payload=["device_code":"fixture","user_code":"ABCD-EFGH","verification_uri":"https://"+host+"/device"]
+                return (200,[:],(try? JSONSerialization.data(withJSONObject:payload)) ?? Data())
+            }
+            XCTAssertEqual(request.url?.path,"/api/v1/device/token")
+            return (404,[:],Data())
+        }
+        defer{ContractURLProtocol.set(host,nil)}
+        let code=try await worker.authorize()
+        do {
+            _=try await worker.waitForAuthorization(code)
+            XCTFail("Expected custom server token endpoint error")
+        } catch {XCTAssertEqual(error as? DeviceAuthorizationError,.customTokenEndpointNotFound)}
+        XCTAssertEqual(calls.value,2)
+    }
+
     func testDeviceCodeRequestHasDeadlineAndNoCredentialHeaders()async {
         let requests=RequestCounter()
         let (worker,host)=client {request in
