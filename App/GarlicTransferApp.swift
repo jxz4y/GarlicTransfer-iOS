@@ -72,6 +72,7 @@ struct Item: Codable, QueueSubmissionEntry {
         }
     }
     var garlicSavesHomeAuthorizationLabel:String {
+        if !officialHostedQueue {return garlicSavesAuthorizationLabel}
         switch garlicSavesAuthorizationState {
         case .missing,.rejected:return "GarlicSaves not authorized"
         case .verified:return "GarlicSaves authorized"
@@ -1039,7 +1040,7 @@ struct Item: Codable, QueueSubmissionEntry {
                 defer{try? FileManager.default.removeItem(at:package.root)}
                 try Task.checkCancellation()
                 recordLog("Upload","Prepared \(package.count) images, \(package.bytes) bytes, catalogue integrity check passed.")
-                recordLog("Upload",useLocalTransferOracle ? "Transfer Oracle: Local JB Worker" : "Transfer Oracle: GarlicSaves")
+                recordLog("Upload",useLocalTransferOracle ? "Transfer Oracle: Local JB Worker" : (officialHostedQueue ? "Transfer Oracle: GarlicSaves" : "Transfer Oracle: Custom server"))
                 try await prepareTransferOracle {message in
                     uploadStatus=message;recordLog("Upload",message);workLease.subtitle(message)
                 }
@@ -4839,7 +4840,9 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             .accessibilityElement(children:.combine)
     }
     @ViewBuilder private var supportSettingsCard:some View {
-        if let preview=updates.supporterPreviewMembership {
+        if !model.officialHostedQueue {
+            Link("GarlicSaves dashboard",destination:OnlineNetworkSettings.defaultOrigin.appendingPathComponent("dashboard"))
+        } else if let preview=updates.supporterPreviewMembership {
             SupporterMembershipCard(membership:preview,accent:accent,dashboard:model.workerDashboard,preview:true)
         } else if model.garlicSavesAuthorizationState == .missing || model.garlicSavesAuthorizationState == .rejected {
             supportOfferCard
@@ -4904,7 +4907,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
     @State private var showFeedbackOptions=false
     @State private var showBugReport=false
     private func openFeedback(bug:Bool) {
-        let backend = model.useLocalWorker ? "Local JB Worker (Experimental)" : "GarlicSaves"
+        let backend = model.useLocalWorker ? "Local JB Worker (Experimental)" : (model.officialHostedQueue ? "GarlicSaves" : "Custom server")
         let url = FeedbackReport.issueURL(bug:bug,backend:backend,proxyEnabled:!model.proxyAddress.isEmpty)
         if let url {openURL(url)}
     }
@@ -5058,7 +5061,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     do{try model.selectTransferOracle(local:local);oracleMessage=""}catch{oracleMessage=error.localizedDescription}
                 })).disabled(!model.canSwitchTransferOracle)
                 Text("Use your JB PS5 for pairing and transfer keys. When off, transfers use the selected hosted server.").garlicFont(.caption).foregroundStyle(.secondary)
-                if model.localConfig != nil,model.localConfig?.ip != nil {
+                if model.localConfig != nil {
                     Text("Recommended on 5.50 while local transfer key derivation is under investigation: local save processing on, local transfer Oracle off.").garlicFont(.caption).foregroundStyle(.secondary)
                 }
                 if !oracleMessage.isEmpty {Text(model.localized(privacyMode ? "Hidden in Privacy mode" : oracleMessage)).garlicFont(.caption).foregroundStyle(.secondary)}

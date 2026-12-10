@@ -8,6 +8,14 @@ final class OnlineNetworkSettingsTests:XCTestCase {
         XCTAssertThrowsError(try OnlineNetworkSettings.origin("https://user@example.com"))
         XCTAssertFalse(OnlineNetworkSettings.sameOrigin(URL(string:"https://example.com:8443")!,URL(string:"https://example.com")!))
     }
+    func testCustomHostedServerOrigin()throws {
+        let custom=try OnlineNetworkSettings.origin(" https://saves.example.org/ ")
+        XCTAssertEqual(custom.absoluteString,"https://saves.example.org")
+        XCTAssertFalse(OnlineNetworkSettings.sameOrigin(custom,OnlineNetworkSettings.defaultOrigin))
+        XCTAssertTrue(OnlineNetworkSettings.sameOrigin(custom,custom.appendingPathComponent("api/v1/jobs")))
+        XCTAssertThrowsError(try OnlineNetworkSettings.origin("https://saves.example.org/register"))
+        XCTAssertThrowsError(try OnlineNetworkSettings.origin("https://saves.example.org/?code=example"))
+    }
     func testProxy()throws {
         XCTAssertNil(try OnlineNetworkSettings.proxy(""))
         XCTAssertEqual(try OnlineNetworkSettings.proxy("socks5://192.168.0.2:7890")?.port,7890)
