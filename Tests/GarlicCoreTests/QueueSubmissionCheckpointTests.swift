@@ -12,6 +12,19 @@ final class QueueSubmissionCheckpointTests:XCTestCase {
 
     private enum DiskFailure:Error {case write}
 
+    func testHostedServerChangeAllowsOnlyUnsubmittedPendingInputsAndTerminalItems() {
+        XCTAssertFalse(QueueRecovery.blocksHostedServerChange(phase:"pending",hasRemoteBinding:false,hasOutput:false))
+        XCTAssertTrue(QueueRecovery.blocksHostedServerChange(phase:"pending",hasRemoteBinding:true,hasOutput:false))
+        XCTAssertTrue(QueueRecovery.blocksHostedServerChange(phase:"pending",hasRemoteBinding:false,hasOutput:true))
+        for phase in ["submitting","known","failed","local-interrupted","unknown"] {
+            XCTAssertTrue(QueueRecovery.blocksHostedServerChange(phase:phase,hasRemoteBinding:false,hasOutput:false),phase)
+            XCTAssertTrue(QueueRecovery.blocksHostedServerChange(phase:phase,hasRemoteBinding:true,hasOutput:false),phase)
+        }
+        for phase in ["done",QueueRecovery.savedInputPhase] {
+            XCTAssertFalse(QueueRecovery.blocksHostedServerChange(phase:phase,hasRemoteBinding:true,hasOutput:true),phase)
+        }
+    }
+
     func testFailedResetLeavesBatchUnconfirmedInMemoryAndOnDisk()throws {
         let before=[Entry(),Entry()]
         var visible=before

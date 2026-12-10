@@ -97,6 +97,12 @@ public struct AdaptiveQueuePolicy:Sendable {
 public enum QueueRecovery {
     public static let savedInputPhase="saved-input"
     public static func isActivePhase(_ phase:String)->Bool {phase != "done" && phase != savedInputPhase}
+    /// Only untouched pending inputs can move to another hosted server.
+    /// Unknown phases and unresolved submissions stay bound to the old server.
+    public static func blocksHostedServerChange(phase:String,hasRemoteBinding:Bool,hasOutput:Bool)->Bool {
+        guard isActivePhase(phase) else{return false}
+        return phase != "pending" || hasRemoteBinding || hasOutput
+    }
     public static func shouldArchiveRevokedInput(phase:String,hasRemoteBinding:Bool,hasOutput:Bool,localSelected:Bool)->Bool {
         isActivePhase(phase) && phase != "local-interrupted" && !hasOutput && (!localSelected || hasRemoteBinding)
     }

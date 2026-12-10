@@ -12,7 +12,7 @@ import GarlicCore
     @State private var showingKey=false
     var body:some View {
         Text("Use the official GarlicSaves server or a compatible HTTPS server you trust. Enter the server root URL, not the registration page.").garlicFont(.caption).foregroundStyle(.secondary)
-        PrivacyTextField("Server URL",text:$server).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled().disabled(!model.canChangeWorkerOrigin)
+        PrivacyTextField("Server URL",text:$server).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
             .onAppear{server=model.workerOrigin.absoluteString}
             .alert("Change worker server?",isPresented:$confirming) {
                 Button("Save"){do{try model.setWorkerOrigin(server);server=model.workerOrigin.absoluteString;keyDraft="";editingKey=false;showingKey=false;message="Server saved."}catch{message=error.localizedDescription}}
@@ -40,7 +40,7 @@ import GarlicCore
         }
         }
         if !message.isEmpty {Text(model.localized(privacyMode ? "Hidden in Privacy mode" : message)).garlicFont(.caption).foregroundStyle(.secondary)}
-        if !model.canChangeWorkerOrigin {Text("Finish queued jobs before switching servers or keys.").garlicFont(.caption).foregroundStyle(.secondary)}
+        if !model.canChangeWorkerOrigin {Text("Finish active work or resolve unfinished submitted jobs before switching servers or keys.").garlicFont(.caption).foregroundStyle(.secondary)}
     }
 }
 @MainActor struct OnlineProxyView:View {

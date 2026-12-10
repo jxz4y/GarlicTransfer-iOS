@@ -847,7 +847,7 @@
 "Save server key" = "Save server key";
 "Cancel editing" = "Cancel editing";
 "Edit server key" = "Edit server key";
-"Finish queued jobs before switching servers or keys." = "Finish queued jobs before switching servers or keys.";
+"Finish active work or resolve unfinished submitted jobs before switching servers or keys." = "Finish active work or resolve unfinished submitted jobs before switching servers or keys.";
 "Refresh" = "Refresh";
 "Retry" = "Retry";
 "Check your connection and try again." = "Check your connection and try again.";

@@ -670,7 +670,14 @@ struct Item: Codable, QueueSubmissionEntry {
     @Published private(set) var proxyAddress=OnlineNetworkSettings.savedProxy?.address ?? ""
     @Published private(set) var uiLanguage=UserDefaults.standard.string(forKey:"uiLanguage") ?? "auto"
     var workerDashboard:URL {workerOrigin.appendingPathComponent("dashboard")}
-    var canChangeWorkerOrigin:Bool {!busy && !searching && !pairing && !uploadReviewActive && !authorizationInProgress && queueAvailable && !revocationCleanupPending && !items.contains(where:{QueueRecovery.isActivePhase($0.phase)})}
+    var canChangeWorkerOrigin:Bool {
+        !busy && !searching && !pairing && !uploadReviewActive && !authorizationInProgress &&
+        queueAvailable && !revocationCleanupPending && !items.contains { item in
+            QueueRecovery.blocksHostedServerChange(phase:item.phase,
+                hasRemoteBinding:item.job != nil || item.remoteBatchID != nil || item.remoteEncryptImage != nil || item.remoteJobUnavailable == true,
+                hasOutput:item.output != nil)
+        }
+    }
     func setUILanguage(_ value:String) {
         guard AppLocalization.languages.contains(value) else{return}
         uiLanguage=value;UserDefaults.standard.set(value,forKey:"uiLanguage")

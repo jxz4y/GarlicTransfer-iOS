@@ -847,7 +847,7 @@
 "Save server key" = "保存服务器密钥";
 "Cancel editing" = "取消编辑";
 "Edit server key" = "编辑服务器密钥";
-"Finish queued jobs before switching servers or keys." = "切换服务器或密钥前请完成队列任务。";
+"Finish active work or resolve unfinished submitted jobs before switching servers or keys." = "切换服务器或密钥前，请完成正在进行的操作或处理尚未完成的已提交任务。";
 "Refresh" = "刷新";
 "Retry" = "重试";
 "Check your connection and try again." = "检查连接后重试。";

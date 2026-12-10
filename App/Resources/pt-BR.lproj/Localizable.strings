@@ -847,7 +847,7 @@
 "Save server key" = "Salvar chave do servidor";
 "Cancel editing" = "Cancelar edição";
 "Edit server key" = "Editar chave do servidor";
-"Finish queued jobs before switching servers or keys." = "Conclua as tarefas na fila antes de alterar servidor ou chave.";
+"Finish active work or resolve unfinished submitted jobs before switching servers or keys." = "Conclua o trabalho ativo ou resolva os trabalhos enviados ainda pendentes antes de trocar de servidor ou de chave.";
 "Refresh" = "Atualizar";
 "Retry" = "Tentar novamente";
 "Check your connection and try again." = "Verifique a conexão e tente novamente.";
