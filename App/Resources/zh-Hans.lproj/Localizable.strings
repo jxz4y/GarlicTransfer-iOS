@@ -1631,3 +1631,13 @@
 "Active work is running. Wait for it to finish or cancel it in Activity." = "任务正在运行。请等待完成或在活动页面取消。";
 "Console discovery is running. Try again when it finishes." = "正在搜索主机。请在搜索结束后重试。";
 "Finish active transfers before changing the transfer Oracle." = "更改传输 Oracle 前，请完成正在进行的传输。";
+
+// Hosted server queue recovery
+"Finish the current transfer review before changing servers." = "切换服务器前，请完成当前传输确认。";
+"Finish or cancel authorization before changing servers." = "切换服务器前，请完成或取消授权。";
+"Authorization cleanup is pending. Check Diagnostics before switching." = "授权清理尚未完成。切换前请检查诊断页面。";
+"Confirmed failed jobs can be requeued without submitting them." = "已确认失败的任务可以重新加入队列，无需提交。";
+"Resolve the unfinished jobs listed below on the current server before switching." = "切换前，请在当前服务器上处理以下未完成的任务。";
+"Requeue failed saves" = "重新排队失败的存档";
+"Requeue failed saves?" = "重新排队失败的存档？";
+"Original files are kept. No jobs will be submitted until you manually start the queue." = "原始文件将保留。在您手动启动队列之前，不会提交任何任务。";

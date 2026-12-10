@@ -675,13 +675,66 @@ struct Item: Codable, QueueSubmissionEntry {
     @Published private(set) var proxyAddress=OnlineNetworkSettings.savedProxy?.address ?? ""
     @Published private(set) var uiLanguage=UserDefaults.standard.string(forKey:"uiLanguage") ?? "auto"
     var workerDashboard:URL {workerOrigin.appendingPathComponent("dashboard")}
-    var canChangeWorkerOrigin:Bool {
+    private var hostedServerChangeIdle:Bool {
         !busy && !searching && !pairing && !uploadReviewActive && !authorizationInProgress &&
-        queueAvailable && !revocationCleanupPending && !items.contains { item in
+        queueAvailable && !revocationCleanupPending
+    }
+    var hostedServerBlockingItems:[Item] {
+        items.filter { item in
             QueueRecovery.blocksHostedServerChange(phase:item.phase,
                 hasRemoteBinding:item.job != nil || item.remoteBatchID != nil || item.remoteEncryptImage != nil || item.remoteJobUnavailable == true,
                 hasOutput:item.output != nil)
         }
+    }
+    var canChangeWorkerOrigin:Bool {hostedServerChangeIdle && hostedServerBlockingItems.isEmpty}
+    var hostedServerChangeBlockReason:String? {
+        if busy || searching || pairing {return "Wait for active work or console discovery to finish."}
+        if uploadReviewActive {return "Finish the current transfer review before changing servers."}
+        if authorizationInProgress {return "Finish or cancel authorization before changing servers."}
+        if !queueAvailable {return "The queue could not be opened. Check Diagnostics before switching."}
+        if revocationCleanupPending {return "Authorization cleanup is pending. Check Diagnostics before switching."}
+        let blockers=hostedServerBlockingItems
+        if blockers.isEmpty {return nil}
+        if canRequeueHostedServerFailures {return "Confirmed failed jobs can be requeued without submitting them."}
+        return "Resolve the unfinished jobs listed below on the current server before switching."
+    }
+    var canRequeueHostedServerFailures:Bool {
+        guard hostedServerChangeIdle else{return false}
+        let blockers=hostedServerBlockingItems
+        return !blockers.isEmpty && blockers.allSatisfy { item in
+            QueueRecovery.canResetConfirmedHostedFailure(phase:item.phase,hasJob:item.job != nil,hasOutput:item.output != nil,unavailable:item.remoteJobUnavailable == true) &&
+            remoteBatchMembers(item).allSatisfy { member in
+                QueueRecovery.canResetConfirmedHostedFailure(phase:member.phase,hasJob:member.job != nil,hasOutput:member.output != nil,unavailable:member.remoteJobUnavailable == true)
+            }
+        }
+    }
+    func requeueHostedServerFailures()throws {
+        guard canRequeueHostedServerFailures else{throw WorkerError.invalid("Resolve the unfinished jobs listed below on the current server before switching.")}
+        // Retire a stale acceptance receipt before resetting any confirmed job.
+        try flushAcceptedJobCheckpoint()
+        let blockers=hostedServerBlockingItems
+        let ids=Set(blockers.map(\.id))
+        var next=items
+        for index in next.indices where ids.contains(next[index].id) {
+            if next[index].operation == .encrypt && next[index].remoteBatchID != nil {
+                next[index].retryEncryptIndividually=true
+            }
+            next[index].phase="pending";next[index].job=nil;next[index].remoteJobUnavailable=nil
+            next[index].remoteBatchID=nil;next[index].remoteEncryptImage=nil
+        }
+        // Join the latest visible batch without changing completed items.
+        // A legacy nil batch ID intentionally uses currentBatch's fallback.
+        for op in Set(blockers.map(\.operation)) {
+            let batch=next.last(where:{$0.operation==op && $0.phase != QueueRecovery.savedInputPhase && $0.directUploadImport != true})?.batchID
+            for index in next.indices where next[index].operation==op && next[index].phase=="pending" {
+                next[index].batchID=batch
+            }
+        }
+        try persist(next)
+        items=next
+        for id in ids {queueMessages.removeValue(forKey:id)}
+        status="Failed saves requeued. Tap Start / resume queue."
+        recordLog("Queue","Requeued \(ids.count) saves after confirmed worker failure. Original files retained.")
     }
     func setUILanguage(_ value:String) {
         guard AppLocalization.languages.contains(value) else{return}
@@ -692,9 +745,10 @@ struct Item: Codable, QueueSubmissionEntry {
         uiLanguage=="auto" ? .autoupdatingCurrent : Locale(identifier:uiLanguage)
     }
     func setWorkerOrigin(_ raw:String)throws {
-        guard canChangeWorkerOrigin else{throw WorkerError.invalid("Finish or resolve queued jobs before changing the server.")}
+        guard canChangeWorkerOrigin else{throw WorkerError.invalid(hostedServerChangeBlockReason ?? "Finish or resolve queued jobs before changing the server.")}
         let origin=try OnlineNetworkSettings.origin(raw)
         guard origin != workerOrigin else{return}
+        try flushAcceptedJobCheckpoint()
         workerOrigin=origin
         recentTransferQueue=nil;recentTransferQueueAt = .distantPast;freeQueueLastAttempt = .distantPast;freeQueueRefreshFailed=false
         UserDefaults.standard.set(origin.absoluteString,forKey:OnlineNetworkSettings.originKey)
@@ -913,7 +967,7 @@ struct Item: Codable, QueueSubmissionEntry {
         if !code.isEmpty {recordLog("Upload","User-reported PS5 error: "+code)}
     }
     private var uploadPowerConfirmed=false
-    private var uploadReviewActive=false
+    @Published private var uploadReviewActive=false
     func setUploadReviewActive(_ active:Bool) {
         if active && !uploadReviewActive && !uploading {resetUploadDisplay()}
         uploadReviewActive=active

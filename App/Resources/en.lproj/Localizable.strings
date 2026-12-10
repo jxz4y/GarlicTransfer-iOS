@@ -1631,3 +1631,13 @@
 "Active work is running. Wait for it to finish or cancel it in Activity." = "Active work is running. Wait for it to finish or cancel it in Activity.";
 "Console discovery is running. Try again when it finishes." = "Console discovery is running. Try again when it finishes.";
 "Finish active transfers before changing the transfer Oracle." = "Finish active transfers before changing the transfer Oracle.";
+
+// Hosted server queue recovery
+"Finish the current transfer review before changing servers." = "Finish the current transfer review before changing servers.";
+"Finish or cancel authorization before changing servers." = "Finish or cancel authorization before changing servers.";
+"Authorization cleanup is pending. Check Diagnostics before switching." = "Authorization cleanup is pending. Check Diagnostics before switching.";
+"Confirmed failed jobs can be requeued without submitting them." = "Confirmed failed jobs can be requeued without submitting them.";
+"Resolve the unfinished jobs listed below on the current server before switching." = "Resolve the unfinished jobs listed below on the current server before switching.";
+"Requeue failed saves" = "Requeue failed saves";
+"Requeue failed saves?" = "Requeue failed saves?";
+"Original files are kept. No jobs will be submitted until you manually start the queue." = "Original files are kept. No jobs will be submitted until you manually start the queue.";

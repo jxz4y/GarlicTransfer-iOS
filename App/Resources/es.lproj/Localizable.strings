@@ -1631,3 +1631,13 @@
 "Active work is running. Wait for it to finish or cancel it in Activity." = "Hay una tarea en curso. Espera a que termine o cancélala en Actividad.";
 "Console discovery is running. Try again when it finishes." = "Se están buscando consolas. Vuelve a intentarlo cuando termine.";
 "Finish active transfers before changing the transfer Oracle." = "Finaliza las transferencias activas antes de cambiar el Oracle de transferencia.";
+
+// Hosted server queue recovery
+"Finish the current transfer review before changing servers." = "Finaliza la revisión de la transferencia actual antes de cambiar de servidor.";
+"Finish or cancel authorization before changing servers." = "Finaliza o cancela la autorización antes de cambiar de servidor.";
+"Authorization cleanup is pending. Check Diagnostics before switching." = "La limpieza de autorización está pendiente. Consulta Diagnóstico antes de cambiar.";
+"Confirmed failed jobs can be requeued without submitting them." = "Los trabajos con fallo confirmado pueden volver a la cola sin enviarse.";
+"Resolve the unfinished jobs listed below on the current server before switching." = "Resuelve los trabajos pendientes que se indican abajo en el servidor actual antes de cambiar.";
+"Requeue failed saves" = "Volver a poner en cola las partidas fallidas";
+"Requeue failed saves?" = "¿Volver a poner en cola las partidas fallidas?";
+"Original files are kept. No jobs will be submitted until you manually start the queue." = "Se conservan los archivos originales. No se enviará ningún trabajo hasta que inicies manualmente la cola.";

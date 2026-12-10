@@ -25,6 +25,17 @@ final class QueueSubmissionCheckpointTests:XCTestCase {
         }
     }
 
+    func testOnlyConfirmedFailedHostedJobsCanBeResetForServerChange() {
+        XCTAssertTrue(QueueRecovery.canResetConfirmedHostedFailure(phase:"failed",hasJob:true,hasOutput:false,unavailable:false))
+        for phase in ["pending","known","submitting","local-interrupted","done","saved-input","unknown"] {
+            XCTAssertFalse(QueueRecovery.canResetConfirmedHostedFailure(phase:phase,hasJob:true,hasOutput:false,unavailable:false),phase)
+        }
+        XCTAssertFalse(QueueRecovery.canResetConfirmedHostedFailure(phase:"failed",hasJob:false,hasOutput:false,unavailable:false))
+        XCTAssertFalse(QueueRecovery.canResetConfirmedHostedFailure(phase:"failed",hasJob:true,hasOutput:true,unavailable:false))
+        XCTAssertFalse(QueueRecovery.canResetConfirmedHostedFailure(phase:"failed",hasJob:true,hasOutput:false,unavailable:true))
+        XCTAssertFalse(QueueRecovery.blocksHostedServerChange(phase:"pending",hasRemoteBinding:false,hasOutput:false))
+    }
+
     func testFailedResetLeavesBatchUnconfirmedInMemoryAndOnDisk()throws {
         let before=[Entry(),Entry()]
         var visible=before

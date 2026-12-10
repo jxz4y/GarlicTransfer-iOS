@@ -7,6 +7,7 @@ import GarlicCore
     @State private var server=""
     @State private var message=""
     @State private var confirming=false
+    @State private var confirmingFailureReset=false
     @State private var keyDraft=""
     @State private var editingKey=false
     @State private var showingKey=false
@@ -21,9 +22,9 @@ import GarlicCore
                 Button("Save"){do{try model.setWorkerOrigin(server);server=model.workerOrigin.absoluteString;keyDraft="";editingKey=false;showingKey=false;message="Server saved."}catch{message=error.localizedDescription}}
                 Button("Cancel",role:.cancel){server=model.workerOrigin.absoluteString}
             } message:{Text("Only use a server you trust with your save files. Each server has separate authorization. Your existing key is not sent to another server.")}
-        Button("Save server"){confirming=true}.disabled(!model.canChangeWorkerOrigin || server==model.workerOrigin.absoluteString || (try? OnlineNetworkSettings.origin(server))==nil)
+        Button("Save server"){confirming=true}.disabled(!model.canChangeWorkerOrigin || (try? OnlineNetworkSettings.origin(server))==model.workerOrigin || (try? OnlineNetworkSettings.origin(server))==nil)
         Button("Restore default server"){server=OnlineNetworkSettings.defaultOrigin.absoluteString;confirming=true}.disabled(!model.canChangeWorkerOrigin || model.workerOrigin==OnlineNetworkSettings.defaultOrigin)
-        if model.canChangeWorkerOrigin && server != model.workerOrigin.absoluteString && (try? OnlineNetworkSettings.origin(server))==nil {
+        if (try? OnlineNetworkSettings.origin(server))==nil {
             Text("Enter a valid HTTPS server root URL.").garlicFont(.caption).foregroundStyle(.secondary)
         }
         DisclosureGroup("Advanced server key") {
@@ -46,7 +47,29 @@ import GarlicCore
         }
         }
         if !message.isEmpty {Text(model.localized(privacyMode ? "Hidden in Privacy mode" : message)).garlicFont(.caption).foregroundStyle(.secondary)}
-        if !model.canChangeWorkerOrigin {Text("Finish active work or resolve unfinished submitted jobs before switching servers or keys.").garlicFont(.caption).foregroundStyle(.secondary)}
+        if let reason=model.hostedServerChangeBlockReason {
+            Text(model.localized(reason)).garlicFont(.caption).foregroundStyle(.secondary)
+            let blockers=model.hostedServerBlockingItems
+            ForEach(["decrypt","encrypt","resign"],id:\.self) { operation in
+                let count=blockers.filter{$0.operation.rawValue==operation}.count
+                if count>0 {
+                    LabeledContent(model.localized(operation.capitalized),value:count.formatted())
+                        .garlicFont(.caption)
+                }
+            }
+            if model.canRequeueHostedServerFailures {
+                Button("Requeue failed saves"){confirmingFailureReset=true}
+                    .confirmationDialog("Requeue failed saves?",isPresented:$confirmingFailureReset,titleVisibility:.visible) {
+                        Button("Requeue failed saves") {
+                            do {try model.requeueHostedServerFailures();message=""}
+                            catch {message=error.localizedDescription}
+                        }
+                        Button("Cancel",role:.cancel){}
+                    } message:{
+                        Text("Original files are kept. No jobs will be submitted until you manually start the queue.")
+                    }
+            }
+        }
     }
 }
 @MainActor struct OnlineProxyView:View {

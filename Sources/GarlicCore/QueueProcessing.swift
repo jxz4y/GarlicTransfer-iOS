@@ -103,6 +103,11 @@ public enum QueueRecovery {
         guard isActivePhase(phase) else{return false}
         return phase != "pending" || hasRemoteBinding || hasOutput
     }
+    /// A terminal worker failure can be reset explicitly, but a missing or
+    /// unconfirmed accepted job must never be treated as a confirmed failure.
+    public static func canResetConfirmedHostedFailure(phase:String,hasJob:Bool,hasOutput:Bool,unavailable:Bool)->Bool {
+        phase=="failed" && hasJob && !hasOutput && !unavailable
+    }
     public static func shouldArchiveRevokedInput(phase:String,hasRemoteBinding:Bool,hasOutput:Bool,localSelected:Bool)->Bool {
         isActivePhase(phase) && phase != "local-interrupted" && !hasOutput && (!localSelected || hasRemoteBinding)
     }
