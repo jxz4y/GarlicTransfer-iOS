@@ -1600,3 +1600,34 @@
 
 "Personal Jailbreak Helper selected" = "Assistente pessoal de jailbreak selecionado";
 "Local worker diagnostics" = "Diagnóstico do worker local";
+
+// Hosted server and Oracle settings
+"Hosted server" = "Servidor hospedado";
+"Server settings" = "Ajustes do servidor";
+"Reauthorize GarlicSaves" = "Autorizar o GarlicSaves novamente";
+"Reauthorize server" = "Autorizar o servidor novamente";
+"Server dashboard" = "Painel do servidor";
+"Not configured" = "Não configurado";
+"Select your jailbroken PS5 and start the local helper before enabling local processing." = "Selecione seu PS5 com jailbreak e inicie o assistente local antes de ativar o processamento local.";
+"Decrypt, encrypt and resign using your JB PS5. When off, saves use the selected hosted server." = "Descriptografe, criptografe e assine novamente com seu PS5 com jailbreak. Quando desativado, os saves usam o servidor selecionado.";
+"Use your JB PS5 for pairing and transfer keys. When off, transfers use the selected hosted server." = "Use seu PS5 com jailbreak para as chaves de emparelhamento e transferência. Quando desativado, as transferências usam o servidor selecionado.";
+"Switch to hosted server?" = "Mudar para o servidor hospedado?";
+"Interrupted local saves will return to the pending queue. Original files and completed results are kept. Nothing is uploaded until you manually start the queue with the selected server." = "Os saves locais interrompidos voltarão à fila pendente. Os arquivos originais e os resultados concluídos serão mantidos. Nada será enviado até você iniciar manualmente a fila com o servidor selecionado.";
+"Use the official GarlicSaves server or a compatible HTTPS server you trust. Enter the server root URL, not the registration page." = "Use o servidor oficial do GarlicSaves ou um servidor HTTPS compatível em que você confia. Informe a URL raiz do servidor, não a página de cadastro.";
+"Server saved." = "Servidor salvo.";
+"Advanced server key" = "Chave de servidor avançada";
+"Hide server key" = "Ocultar chave do servidor";
+"Show server key" = "Mostrar chave do servidor";
+"Manual server key saved. Not yet verified by the server." = "Chave manual salva. Ainda não verificada pelo servidor.";
+"Only use a server you trust with your save files. Each server has separate authorization. Your existing key is not sent to another server." = "Use apenas um servidor em que você confia para seus saves. Cada servidor tem sua própria autorização. Sua chave atual não é enviada a outro servidor.";
+"Hosted saves are submitted individually on custom servers." = "Os saves hospedados são enviados individualmente aos servidores personalizados.";
+"Enter a valid HTTPS server root URL." = "Informe uma URL raiz HTTPS válida.";
+"Finish the current transfer review before changing the transfer Oracle." = "Conclua a revisão da transferência atual antes de mudar o Oracle de transferência.";
+"Authorize this installation on the selected server." = "Autorize esta instalação no servidor selecionado.";
+"Server changed." = "Servidor alterado.";
+"Finish or resolve queued jobs before changing the server." = "Conclua ou resolva os trabalhos na fila antes de mudar o servidor.";
+"Finish or resolve queued jobs before changing the server key." = "Conclua ou resolva os trabalhos na fila antes de mudar a chave do servidor.";
+"Enter a valid nonempty server key." = "Informe uma chave de servidor válida e não vazia.";
+"Active work is running. Wait for it to finish or cancel it in Activity." = "Há uma tarefa em andamento. Aguarde a conclusão ou cancele-a em Atividade.";
+"Console discovery is running. Try again when it finishes." = "A busca por consoles está em andamento. Tente novamente quando terminar.";
+"Finish active transfers before changing the transfer Oracle." = "Conclua as transferências ativas antes de mudar o Oracle de transferência.";

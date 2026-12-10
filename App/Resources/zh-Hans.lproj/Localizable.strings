@@ -1600,3 +1600,34 @@
 
 "Personal Jailbreak Helper selected" = "已选择个人越狱助手";
 "Local worker diagnostics" = "本地工作器诊断";
+
+// Hosted server and Oracle settings
+"Hosted server" = "托管服务器";
+"Server settings" = "服务器设置";
+"Reauthorize GarlicSaves" = "重新授权 GarlicSaves";
+"Reauthorize server" = "重新授权服务器";
+"Server dashboard" = "服务器控制面板";
+"Not configured" = "未配置";
+"Select your jailbroken PS5 and start the local helper before enabling local processing." = "启用本地处理前，请选择已越狱的 PS5 并启动本地助手。";
+"Decrypt, encrypt and resign using your JB PS5. When off, saves use the selected hosted server." = "使用已越狱的 PS5 解密、加密和重新签名。关闭后，存档使用所选托管服务器。";
+"Use your JB PS5 for pairing and transfer keys. When off, transfers use the selected hosted server." = "使用已越狱的 PS5 获取配对和传输密钥。关闭后，传输使用所选托管服务器。";
+"Switch to hosted server?" = "切换到托管服务器？";
+"Interrupted local saves will return to the pending queue. Original files and completed results are kept. Nothing is uploaded until you manually start the queue with the selected server." = "中断的本地存档将返回待处理队列。原始文件和已完成的结果将保留。在您使用所选服务器手动启动队列之前，不会上传任何内容。";
+"Use the official GarlicSaves server or a compatible HTTPS server you trust. Enter the server root URL, not the registration page." = "使用官方 GarlicSaves 服务器或您信任的兼容 HTTPS 服务器。请输入服务器根 URL，而不是注册页面。";
+"Server saved." = "服务器已保存。";
+"Advanced server key" = "高级服务器密钥";
+"Hide server key" = "隐藏服务器密钥";
+"Show server key" = "显示服务器密钥";
+"Manual server key saved. Not yet verified by the server." = "手动服务器密钥已保存，尚未通过服务器验证。";
+"Only use a server you trust with your save files. Each server has separate authorization. Your existing key is not sent to another server." = "请仅使用您信任的存档服务器。每个服务器的授权相互独立。现有密钥不会发送到其他服务器。";
+"Hosted saves are submitted individually on custom servers." = "使用自定义服务器时，托管存档将逐个提交。";
+"Enter a valid HTTPS server root URL." = "请输入有效的 HTTPS 服务器根 URL。";
+"Finish the current transfer review before changing the transfer Oracle." = "更改传输 Oracle 前，请完成当前的传输确认。";
+"Authorize this installation on the selected server." = "请在所选服务器上授权此安装。";
+"Server changed." = "服务器已更改。";
+"Finish or resolve queued jobs before changing the server." = "更改服务器前，请完成或解决队列中的任务。";
+"Finish or resolve queued jobs before changing the server key." = "更改服务器密钥前，请完成或解决队列中的任务。";
+"Enter a valid nonempty server key." = "请输入有效且非空的服务器密钥。";
+"Active work is running. Wait for it to finish or cancel it in Activity." = "任务正在运行。请等待完成或在活动页面取消。";
+"Console discovery is running. Try again when it finishes." = "正在搜索主机。请在搜索结束后重试。";
+"Finish active transfers before changing the transfer Oracle." = "更改传输 Oracle 前，请完成正在进行的传输。";

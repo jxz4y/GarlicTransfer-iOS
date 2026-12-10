@@ -12,26 +12,32 @@ import GarlicCore
     @State private var showingKey=false
     var body:some View {
         Text("Use the official GarlicSaves server or a compatible HTTPS server you trust. Enter the server root URL, not the registration page.").garlicFont(.caption).foregroundStyle(.secondary)
+        if !model.officialHostedQueue {
+            Text("Hosted saves are submitted individually on custom servers.").garlicFont(.caption).foregroundStyle(.secondary)
+        }
         PrivacyTextField("Server URL",text:$server).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
             .onAppear{server=model.workerOrigin.absoluteString}
             .alert("Change worker server?",isPresented:$confirming) {
                 Button("Save"){do{try model.setWorkerOrigin(server);server=model.workerOrigin.absoluteString;keyDraft="";editingKey=false;showingKey=false;message="Server saved."}catch{message=error.localizedDescription}}
                 Button("Cancel",role:.cancel){server=model.workerOrigin.absoluteString}
-            } message:{Text("Only use a server you trust with your save files. Each server has separate authorization; your existing key is not sent to another server.")}
+            } message:{Text("Only use a server you trust with your save files. Each server has separate authorization. Your existing key is not sent to another server.")}
         Button("Save server"){confirming=true}.disabled(!model.canChangeWorkerOrigin || server==model.workerOrigin.absoluteString || (try? OnlineNetworkSettings.origin(server))==nil)
         Button("Restore default server"){server=OnlineNetworkSettings.defaultOrigin.absoluteString;confirming=true}.disabled(!model.canChangeWorkerOrigin || model.workerOrigin==OnlineNetworkSettings.defaultOrigin)
+        if model.canChangeWorkerOrigin && server != model.workerOrigin.absoluteString && (try? OnlineNetworkSettings.origin(server))==nil {
+            Text("Enter a valid HTTPS server root URL.").garlicFont(.caption).foregroundStyle(.secondary)
+        }
         DisclosureGroup("Advanced server key") {
-        LabeledContent("Server key",value:model.credentials==nil ? "Not configured" : "••••••••••••")
+        LabeledContent("Server key",value:model.credentials==nil ? model.localized("Not configured") : "••••••••••••")
         if editingKey {
             HStack {
                 Group {
                     if showingKey && !privacyMode {TextField("Server key",text:$keyDraft)}
                     else {SecureField("Server key",text:$keyDraft)}
                 }.textInputAutocapitalization(.never).autocorrectionDisabled()
-                if !privacyMode {Button {showingKey.toggle()} label:{Image(systemName:showingKey ? "eye.slash" : "eye")}.buttonStyle(.borderless).accessibilityLabel(showingKey ? "Hide server key" : "Show server key")}
+                if !privacyMode {Button {showingKey.toggle()} label:{Image(systemName:showingKey ? "eye.slash" : "eye")}.buttonStyle(.borderless).accessibilityLabel(Text(model.localized(showingKey ? "Hide server key" : "Show server key")))}
             }.disabled(!model.canChangeWorkerOrigin)
             Button("Save server key"){
-                do {try model.setManualWorkerKey(keyDraft);keyDraft="";editingKey=false;showingKey=false;message="Server key saved. It will be used for the next request."}
+                do {try model.setManualWorkerKey(keyDraft);keyDraft="";editingKey=false;showingKey=false;message="Manual server key saved. Not yet verified by the server."}
                 catch {message=error.localizedDescription}
             }.disabled(!model.canChangeWorkerOrigin || server != model.workerOrigin.absoluteString || keyDraft.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty)
             Button("Cancel editing",role:.cancel){keyDraft="";editingKey=false;showingKey=false}

@@ -460,6 +460,11 @@ struct Item: Codable, QueueSubmissionEntry {
     var transferBackendReady:Bool {!volunteerTransferConflict && TransferOraclePolicy.ready(local:useLocalTransferOracle,localConfigured:localConfig != nil && !volunteerMayBeRunning,remoteAuthorized:remoteWorkAllowed)}
     var transferOracleVolunteerBlocked:Bool {volunteerTransferConflict || (useLocalTransferOracle && volunteerMayBeRunning)}
     var canSwitchTransferOracle:Bool {!busy && !searching && !pairing && !uploadReviewActive}
+    var transferOracleSwitchBlockReason:String? {
+        guard !canSwitchTransferOracle else{return nil}
+        if uploadReviewActive {return "Finish the current transfer review before changing the transfer Oracle."}
+        return "Wait for active work or console discovery to finish."
+    }
     private var transferKey:String? {useLocalTransferOracle ? (localConfig == nil ? nil : "") : (remoteWorkAllowed ? credentials?.worker_key : nil)}
     func selectTransferOracle(local:Bool)throws {
         guard local != useLocalTransferOracle else{return}
@@ -5024,7 +5029,9 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     RemoteOracleSettingsView(model:model)
                 }
                 Label(LocalizedStringKey(model.garlicSavesAuthorizationLabel),systemImage:model.garlicSavesAuthorizationState == .verified ? "checkmark.shield" : (model.garlicSavesAuthorizationState == .checking ? "arrow.triangle.2.circlepath" : "exclamationmark.circle"))
-                Button(model.credentials==nil ? "Authorize this installation" : (model.officialHostedQueue ? "Reauthorize GarlicSaves" : "Reauthorize server")) {model.authorize()}.disabled(model.busy)
+                Button {model.authorize()} label:{
+                    Text(model.localized(model.credentials==nil ? "Authorize this installation" : (model.officialHostedQueue ? "Reauthorize GarlicSaves" : "Reauthorize server")))
+                }.disabled(model.busy)
                 if let code = model.authorization {
                     Text((privacyMode ? model.localized("Hidden in Privacy mode") : "Code \(code.user_code)")).textSelection(.enabled)
                     Link("Open approval page",destination:code.verification_uri)
@@ -5073,6 +5080,10 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     do{try model.selectTransferOracle(local:local);oracleMessage=""}catch{oracleMessage=error.localizedDescription}
                 })).disabled(!model.canSwitchTransferOracle)
                 Text("Use your JB PS5 for pairing and transfer keys. When off, transfers use the selected hosted server.").garlicFont(.caption).foregroundStyle(.secondary)
+                if let reason=model.transferOracleSwitchBlockReason,
+                   model.authorizationInProgress || model.backendSwitchBlockReason == nil || reason == "Finish the current transfer review before changing the transfer Oracle." {
+                    Text(model.localized(reason)).garlicFont(.caption).foregroundStyle(.orange)
+                }
                 if model.localConfig != nil {
                     Text("Recommended on 5.50 while local transfer key derivation is under investigation: local save processing on, local transfer Oracle off.").garlicFont(.caption).foregroundStyle(.secondary)
                 }

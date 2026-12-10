@@ -1600,3 +1600,34 @@
 
 "Personal Jailbreak Helper selected" = "Personal Jailbreak Helper selected";
 "Local worker diagnostics" = "Local worker diagnostics";
+
+// Hosted server and Oracle settings
+"Hosted server" = "Hosted server";
+"Server settings" = "Server settings";
+"Reauthorize GarlicSaves" = "Reauthorize GarlicSaves";
+"Reauthorize server" = "Reauthorize server";
+"Server dashboard" = "Server dashboard";
+"Not configured" = "Not configured";
+"Select your jailbroken PS5 and start the local helper before enabling local processing." = "Select your jailbroken PS5 and start the local helper before enabling local processing.";
+"Decrypt, encrypt and resign using your JB PS5. When off, saves use the selected hosted server." = "Decrypt, encrypt and resign using your JB PS5. When off, saves use the selected hosted server.";
+"Use your JB PS5 for pairing and transfer keys. When off, transfers use the selected hosted server." = "Use your JB PS5 for pairing and transfer keys. When off, transfers use the selected hosted server.";
+"Switch to hosted server?" = "Switch to hosted server?";
+"Interrupted local saves will return to the pending queue. Original files and completed results are kept. Nothing is uploaded until you manually start the queue with the selected server." = "Interrupted local saves will return to the pending queue. Original files and completed results are kept. Nothing is uploaded until you manually start the queue with the selected server.";
+"Use the official GarlicSaves server or a compatible HTTPS server you trust. Enter the server root URL, not the registration page." = "Use the official GarlicSaves server or a compatible HTTPS server you trust. Enter the server root URL, not the registration page.";
+"Server saved." = "Server saved.";
+"Advanced server key" = "Advanced server key";
+"Hide server key" = "Hide server key";
+"Show server key" = "Show server key";
+"Manual server key saved. Not yet verified by the server." = "Manual server key saved. Not yet verified by the server.";
+"Only use a server you trust with your save files. Each server has separate authorization. Your existing key is not sent to another server." = "Only use a server you trust with your save files. Each server has separate authorization. Your existing key is not sent to another server.";
+"Hosted saves are submitted individually on custom servers." = "Hosted saves are submitted individually on custom servers.";
+"Enter a valid HTTPS server root URL." = "Enter a valid HTTPS server root URL.";
+"Finish the current transfer review before changing the transfer Oracle." = "Finish the current transfer review before changing the transfer Oracle.";
+"Authorize this installation on the selected server." = "Authorize this installation on the selected server.";
+"Server changed." = "Server changed.";
+"Finish or resolve queued jobs before changing the server." = "Finish or resolve queued jobs before changing the server.";
+"Finish or resolve queued jobs before changing the server key." = "Finish or resolve queued jobs before changing the server key.";
+"Enter a valid nonempty server key." = "Enter a valid nonempty server key.";
+"Active work is running. Wait for it to finish or cancel it in Activity." = "Active work is running. Wait for it to finish or cancel it in Activity.";
+"Console discovery is running. Try again when it finishes." = "Console discovery is running. Try again when it finishes.";
+"Finish active transfers before changing the transfer Oracle." = "Finish active transfers before changing the transfer Oracle.";

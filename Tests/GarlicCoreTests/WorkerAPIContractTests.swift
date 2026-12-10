@@ -74,6 +74,43 @@ final class WorkerAPIContractTests:XCTestCase {
         XCTAssertEqual(worker.request("api/v1/jobs/job",key:"new",replacement:rotated).value(forHTTPHeaderField:"X-Installation-Id"),"installation-2")
     }
 
+    func testCustomOriginRequestsUseSelectedHostAndMatchingInstallation()throws {
+        let official=Credentials(worker_key:"official-key",installation_id:"official-installation",username:"owner")
+        let custom=Credentials(worker_key:"custom-key",installation_id:"custom-installation",username:"owner")
+        let origin=try OnlineNetworkSettings.origin("https://custom.example.test")
+        let officialClient=WorkerClient(credentials:official)
+        let customClient=WorkerClient(origin:origin,credentials:custom)
+        for path in ["api/v1/account","api/v1/jobs","api/v1/jobs/known","api/v1/jobs/known/result","api/upload/init"] {
+            let officialRequest=officialClient.request(path,key:official.worker_key)
+            let customRequest=customClient.request(path,key:custom.worker_key)
+            XCTAssertEqual(officialRequest.url?.host,OnlineNetworkSettings.defaultOrigin.host)
+            XCTAssertEqual(customRequest.url?.host,origin.host)
+            XCTAssertEqual(customRequest.url?.path,"/"+path)
+            XCTAssertEqual(officialRequest.value(forHTTPHeaderField:"X-Installation-Id"),official.installation_id)
+            XCTAssertEqual(customRequest.value(forHTTPHeaderField:"X-Installation-Id"),custom.installation_id)
+            XCTAssertEqual(customRequest.value(forHTTPHeaderField:"X-Worker-Key"),custom.worker_key)
+            XCTAssertNil(customClient.request(path,key:official.worker_key).value(forHTTPHeaderField:"X-Installation-Id"))
+        }
+        let request=customClient.request("api/v1/device/code",method:"POST")
+        XCTAssertNil(request.value(forHTTPHeaderField:"X-Worker-Key"))
+        XCTAssertNil(request.value(forHTTPHeaderField:"X-Installation-Id"))
+    }
+
+    func testCustomOriginRejectsCrossOriginApprovalURL()async {
+        let (worker,host)=client {request in
+            XCTAssertEqual(request.url?.path,"/api/v1/device/code")
+            XCTAssertNil(request.value(forHTTPHeaderField:"X-Worker-Key"))
+            return (200,[:],Data(#"{"device_code":"fixture","user_code":"ABCD-EFGH","verification_uri":"https://garlicsaves.com/device","expires_in":600,"interval":3}"#.utf8))
+        }
+        defer{ContractURLProtocol.set(host,nil)}
+        do {
+            _=try await worker.authorize()
+            XCTFail("A custom server must not redirect device approval to the official server")
+        } catch {
+            guard case WorkerError.invalid=error else{return XCTFail("Unexpected error type")}
+        }
+    }
+
     func testDeviceCodeRequestHasDeadlineAndNoCredentialHeaders()async {
         let requests=RequestCounter()
         let (worker,host)=client {request in
