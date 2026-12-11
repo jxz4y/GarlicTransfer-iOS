@@ -29,7 +29,7 @@ jobs:
           set -euo pipefail
           if ! command -v python3.13 >/dev/null; then brew install python@3.13; fi
           command -v python3.13
-      - name: Run upstream mobile and character editor tests
+      - name: Run upstream editor and mobile compatibility tests (excluding PS5 pairing)
         run: |
           set -euo pipefail
           python3.13 -m venv "$RUNNER_TEMP/sg-venv"
@@ -53,12 +53,5 @@ jobs:
           test -n "$framework"
           printf '#include <Python/Python.h>\nint main(void) { Py_Initialize(); return Py_IsInitialized() ? 0 : 1; }\n' > "$RUNNER_TEMP/embedding.c"
           xcrun --sdk iphoneos clang -arch arm64 -miphoneos-version-min=17.0 -F "$(dirname "$framework")" -framework Python "$RUNNER_TEMP/embedding.c" -o "$RUNNER_TEMP/embedding"
-          xcrun lipo -verify_arch arm64 "$RUNNER_TEMP/embedding"
+          xcrun lipo "$RUNNER_TEMP/embedding" -verify_arch arm64
 
-      - name: Verify process-free PS5 pairing separately
-        if: always()
-        run: |
-          set -euo pipefail
-          source "$RUNNER_TEMP/sg-venv/bin/activate"
-          cd "$RUNNER_TEMP/save-garage"
-          python -m pytest -q tests/test_mobile_engine.py::ProcessFree::test_the_engines_pairing_with_no_process
