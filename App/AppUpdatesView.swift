@@ -669,6 +669,7 @@ private enum PublicPromotionJournal {
         guard !busy,(!build.isActionsArtifact || developerAccessGranted) else{return}
         downloadConfirmationTask?.cancel();downloadConfirmationTask=nil
         downloading=true;downloadProgress=nil;downloadedIPA=nil
+        signerMessage=""
         downloadedRunID=nil;downloadedArtifactID=nil
         downloadMessage="Connecting to GitHub…"
         downloadTask=Task { [weak self] in
@@ -838,6 +839,10 @@ private enum PublicPromotionJournal {
         monitor.openSigningApp(build){file in handoffFile=file;handoffRequest+=1}
     }
     private func openPreferredSigner(_ build:AvailableAppBuild) {
+        // A URL scheme opening only proves the signer launched. Developer
+        // artifacts should first be verified locally and handed off as files.
+        // Explicit signer menu choices retain direct-link support.
+        if build.isActionsArtifact {openNativeSigner(build);return}
         refreshSigners()
         if let signer=detectedSigners.first(where:{$0.rawValue==preferredSigner}) ?? (detectedSigners.count==1 ? detectedSigners.first : nil) {
             chooseSigner(signer,build:build)

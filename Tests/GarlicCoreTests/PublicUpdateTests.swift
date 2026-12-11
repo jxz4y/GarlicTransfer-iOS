@@ -431,6 +431,15 @@ final class PublicUpdateTests:XCTestCase {
         let result=try XCTUnwrap(ActionsUpdateCheck.artifactBuild(data,version:version,run:99))
         XCTAssertEqual(result.artifactID,1)
         XCTAssertEqual(result.rawIPAArtifactID,2)
+        XCTAssertEqual(result.rawIPAArtifactSize,1900)
+        XCTAssertEqual(result.rawIPAArtifactDigest,digest)
+        XCTAssertTrue(result.hasVerifiedRawIPAArtifact)
+        var incomplete=result
+        incomplete.rawIPAArtifactDigest=nil
+        XCTAssertFalse(incomplete.hasVerifiedRawIPAArtifact)
+        incomplete=result
+        incomplete.rawIPAArtifactSize=129*1024*1024
+        XCTAssertFalse(incomplete.hasVerifiedRawIPAArtifact)
         XCTAssertEqual(result.digest,digest)
         XCTAssertTrue(result.supportsDirectSigner)
     }

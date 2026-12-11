@@ -48,8 +48,16 @@ public struct AvailableAppBuild:Sendable {
     public var isPrerelease:Bool = false
     public var isActionsArtifact:Bool = false
     public var rawIPAArtifactID:Int64? = nil
+    public var rawIPAArtifactSize:Int64? = nil
+    public var rawIPAArtifactDigest:String? = nil
     public var isRawPreparedArtifact:Bool = false
     public var supportsDirectSigner:Bool {!isRawPreparedArtifact && (!isActionsArtifact || rawIPAArtifactID != nil)}
+    public var hasVerifiedRawIPAArtifact:Bool {
+        guard isActionsArtifact,!isRawPreparedArtifact,let id=rawIPAArtifactID,id>0,id != artifactID,
+              let size=rawIPAArtifactSize,size>0,size<=128*1024*1024,
+              let digest=rawIPAArtifactDigest,digest.range(of:"^sha256:[0-9a-f]{64}$",options:.regularExpression) != nil else{return false}
+        return true
+    }
     /// Actions build numbers increase independently of marketing version.
     /// Public releases retain semantic version ordering.
     public func isNewer(than installed:AppBuildVersion)->Bool {
@@ -440,7 +448,7 @@ public enum ActionsUpdateCheck {
                 $0.size_in_bytes>0 && $0.size_in_bytes<=128*1024*1024 &&
                 $0.digest?.lowercased().range(of:"^sha256:[0-9a-f]{64}$",options:.regularExpression) != nil
             }
-            return AvailableAppBuild(version:version,runID:run,artifactID:item.id,digest:digest,size:item.size_in_bytes,assetName:version.ipaFilename,tag:"",isPrerelease:true,isActionsArtifact:true,rawIPAArtifactID:raw?.id)
+            return AvailableAppBuild(version:version,runID:run,artifactID:item.id,digest:digest,size:item.size_in_bytes,assetName:version.ipaFilename,tag:"",isPrerelease:true,isActionsArtifact:true,rawIPAArtifactID:raw?.id,rawIPAArtifactSize:raw?.size_in_bytes,rawIPAArtifactDigest:raw?.digest?.lowercased())
         }
         return nil
     }
