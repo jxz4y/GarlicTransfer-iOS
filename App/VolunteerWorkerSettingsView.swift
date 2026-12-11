@@ -15,14 +15,39 @@ import GarlicCore
     @State private var askStop=false
     @State private var askClear=false
     @State private var latestPayload:VolunteerWorkerRelease.Payload?
+    @State private var checkingPayload=true
+    @State private var payloadCheckFailed=false
+    private func refreshPayloadVersion()async {
+        checkingPayload=true;payloadCheckFailed=false
+        defer{checkingPayload=false}
+        do {
+            let release=try await LocalJBSession.latestVolunteerRelease()
+            if !Task.isCancelled {latestPayload=release}
+        } catch {
+            if !Task.isCancelled {payloadCheckFailed=true}
+        }
+    }
     var body:some View {
         List {
             Group {
                 Section("Contribute as a Worker") {
                     Text("Volunteer your own jailbroken PS5 to process GarlicSaves community jobs.")
                     LabeledContent("Official payload") {
-                        Text(latestPayload?.version ?? "—")
-                            .foregroundStyle(latestPayload != nil ? Color.green : Color.secondary)
+                        HStack(spacing:8) {
+                            Text(latestPayload?.version ?? VolunteerWorkerRelease.version)
+                                .foregroundStyle(latestPayload != nil && !payloadCheckFailed && !checkingPayload ? Color.green : Color.secondary)
+                            if checkingPayload {ProgressView().controlSize(.small)}
+                            else {
+                                Button {Task{await refreshPayloadVersion()}} label:{Image(systemName:"arrow.clockwise")}
+                                    .buttonStyle(.borderless).accessibilityLabel(Text("Check for Updates"))
+                            }
+                        }
+                    }
+                    if latestPayload == nil {
+                        Text("Minimum supported version").garlicFont(.caption).foregroundStyle(.secondary)
+                    }
+                    if payloadCheckFailed {
+                        Text("Latest version unavailable").garlicFont(.caption).foregroundStyle(.secondary)
                     }
                     Text("The latest stable worker is downloaded at each approved launch. Running workers are not restarted automatically.").garlicFont(.caption).foregroundStyle(.secondary)
                     Link("Official worker source",destination:URL(string:"https://github.com/earthonion/garlic-worker")!)
@@ -86,13 +111,7 @@ import GarlicCore
                 }
             }.listRowBackground(palette.card)
         }.garlicListBackground(palette.background).navigationTitle("Contribute as a Worker")
-        .task {
-            latestPayload=nil
-            do {
-                let release=try await LocalJBSession.latestVolunteerRelease()
-                if !Task.isCancelled {latestPayload=release}
-            }catch{}
-        }
+        .task {await refreshPayloadVersion()}
         .confirmationDialog("Start the official volunteer worker?",isPresented:$askStart,titleVisibility:.visible) {
             Button("I agree to start the worker"){if let startTarget{model.startVolunteer(confirmed:startTarget)};startTarget=nil}
             Button("Cancel",role:.cancel){startTarget=nil}
