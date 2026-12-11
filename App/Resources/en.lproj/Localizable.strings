@@ -1650,3 +1650,6 @@
 
 "Free queue closed" = "Free queue closed";
 "Free queue closed. New free jobs are paused. Your saves and accepted jobs are kept." = "Free queue closed. New free jobs are paused. Your saves and accepted jobs are kept.";
+
+"Experimental download layout" = "Experimental download layout";
+"Try a simpler save picker with a fixed download button and collapsible PSN profiles. Turn this off to return to the original layout." = "Try a simpler save picker with a fixed download button and collapsible PSN profiles. Turn this off to return to the original layout.";

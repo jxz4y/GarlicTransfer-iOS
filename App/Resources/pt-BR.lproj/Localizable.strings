@@ -1650,3 +1650,6 @@
 
 "Free queue closed" = "Fila gratuita fechada";
 "Free queue closed. New free jobs are paused. Your saves and accepted jobs are kept." = "Fila gratuita fechada. Novas tarefas gratuitas estão pausadas. Seus saves e tarefas aceitas são preservados.";
+
+"Experimental download layout" = "Layout de download experimental";
+"Try a simpler save picker with a fixed download button and collapsible PSN profiles. Turn this off to return to the original layout." = "Experimente um seletor de saves mais simples com um botão de download fixo e perfis PSN recolhíveis. Desative para voltar ao layout original.";

@@ -5992,6 +5992,7 @@ private struct HandoffDraft: Identifiable {
     @ObservedObject private var updates=UpdateMonitor.shared
     @Environment(\.garlicScreenPalette) private var palette
     @AppStorage("privacyMode") private var privacyMode=false
+    @AppStorage("experimentalDownloadLayout") private var experimentalLayout=false
     @ObservedObject var model: Model
     let onSaves: () -> Void
     @Environment(\.dismiss) private var dismiss
@@ -6001,6 +6002,8 @@ private struct HandoffDraft: Identifiable {
     @State private var ownerFilter = ""
     @State private var search = ""
     @State private var accountEditor: AccountDraft?
+    @State private var profilesExpanded=false
+    private var canFinishSession:Bool {model.downloading && (model.downloadPhase == "select" || model.downloadPhase == "finish")}
 
     private var owners: [String] {
         Array(Set(model.downloadEntries.map(\.owner))).sorted()
@@ -6041,6 +6044,7 @@ private struct HandoffDraft: Identifiable {
         selection = []
         ownerFilter = ""
         search = ""
+        profilesExpanded=false
         model.startDownload()
     }
     private func downloadSelected() {
@@ -6056,6 +6060,11 @@ private struct HandoffDraft: Identifiable {
     var body: some View {
         NavigationStack {
             downloadList
+                .safeAreaInset(edge:.bottom,spacing:0) {
+                    if experimentalLayout && model.downloading && model.downloadPhase == "select" {
+                        downloadActionBar
+                    }
+                }
                 .navigationTitle("Download Saves")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -6095,16 +6104,15 @@ private struct HandoffDraft: Identifiable {
             if (model.showTransferFreeQueueNotice || (updates.previewsNonPriority && model.officialHostedQueue && !model.useLocalTransferOracle)) && !model.downloading {
                 Section {FreeQueueNotice(model:model)}
             }
+            if canFinishSession && !experimentalLayout {finishSection}
             connectionSection
-            if model.downloadPhase == "select" || model.downloadPhase == "finish" {
-                profileSection
-            }
+            if canFinishSession && !experimentalLayout {profileSection}
             if model.downloadPhase == "select" {
                 filterSection
                 saveGroups
-                selectionSection
+                if !experimentalLayout {selectionSection}
             }
-            if model.downloadPhase == "finish" { finishSection }
+            if canFinishSession && experimentalLayout {profileSection}
             if !model.downloadedFiles.isEmpty && !model.downloading {
                 Section { Button("Open downloaded saves", action: onSaves) }
             }
@@ -6113,7 +6121,24 @@ private struct HandoffDraft: Identifiable {
     }
     private var connectionSection: some View {
         Section("PS5 download") {
-            Text(model.displayStatus(model.downloadStatus,privateMode:privacyMode)).textSelection(.enabled)
+            if experimentalLayout {
+                HStack(alignment:.top,spacing:12) {
+                    Image(systemName:canFinishSession ? "checkmark.circle.fill" : (model.downloading ? "arrow.down.circle" : "gamecontroller"))
+                        .font(.title2).foregroundStyle(canFinishSession ? Color.green : (palette.button ?? Color.accentColor))
+                        .accessibilityHidden(true)
+                    Text(model.displayStatus(model.downloadStatus,privateMode:privacyMode))
+                        .garlicFont(.subheadline).textSelection(.enabled)
+                        .frame(maxWidth:.infinity,alignment:.leading)
+                }.padding(.vertical,4)
+                if canFinishSession {
+                    Button {confirmReboot=true} label:{
+                        Label("Finish and reboot PS5",systemImage:"arrow.clockwise")
+                            .frame(maxWidth:.infinity,minHeight:44)
+                    }.buttonStyle(.borderedProminent).tint(palette.button ?? Color.accentColor)
+                }
+            } else {
+                Text(model.displayStatus(model.downloadStatus,privateMode:privacyMode)).textSelection(.enabled)
+            }
             if model.downloading && model.downloadPhase != "select" && model.downloadPhase != "finish" {
                 ProgressView()
             }
@@ -6123,7 +6148,15 @@ private struct HandoffDraft: Identifiable {
                     Text("1").tag(UInt32(1))
                     Text("2").tag(UInt32(2))
                 }
-                Button("Connect and browse saves", action: start).tint(palette.button ?? Color.accentColor).disabled(!model.canDownload || model.transferFreeQueueBlocked)
+                if experimentalLayout {
+                    Button(action:start) {
+                        Label("Connect and browse saves",systemImage:"arrow.down.circle")
+                            .frame(maxWidth:.infinity,minHeight:44)
+                    }.buttonStyle(.borderedProminent).tint(palette.button ?? Color.accentColor)
+                        .disabled(!model.canDownload || model.transferFreeQueueBlocked)
+                } else {
+                    Button("Connect and browse saves", action: start).tint(palette.button ?? Color.accentColor).disabled(!model.canDownload || model.transferFreeQueueBlocked)
+                }
                 Text("Keep your device unlocked. The PS5 may ask you to briefly press its power button. Downloading does not overwrite console saves.").garlicFont(.caption)
             }
             if model.downloading && model.downloadPhase != "closing" {
@@ -6131,8 +6164,7 @@ private struct HandoffDraft: Identifiable {
             }
         }
     }
-    private var profileSection: some View {
-        Section {
+    @ViewBuilder private var profileRows:some View {
             if model.downloadProfiles.isEmpty {
                 Text("No profiles were returned by this PS5 catalogue.").garlicFont(.subheadline).foregroundStyle(.secondary)
             }
@@ -6176,10 +6208,22 @@ private struct HandoffDraft: Identifiable {
                     }
                 }
             }
+    }
+    private var profileSection: some View {
+        Section {
+            if experimentalLayout {
+                DisclosureGroup(isExpanded:$profilesExpanded) {
+                    profileRows
+                } label:{
+                    Label("PSN Profiles",systemImage:"person.2")
+                }
+            } else {
+                profileRows
+            }
         } header: {
-            Text("PSN Profiles")
+            if !experimentalLayout {Text("PSN Profiles")}
         } footer: {
-            if !privacyMode {
+            if !privacyMode && (!experimentalLayout || profilesExpanded) {
                 if model.downloadProfiles.contains(where:{$0.accountID==nil}) || model.downloadProfiles.isEmpty {
                     Text("If an Account ID is unavailable, browse again with that profile signed in on the PS5, or decrypt one of its saves to read its Account ID.")
                 } else {
@@ -6201,10 +6245,9 @@ private struct HandoffDraft: Identifiable {
             if visible.isEmpty {
                 Text("No matching or remaining PS5 save entries.").foregroundStyle(.secondary)
             }
-            Button("Select all visible supported saves") {
-                let ids = visible.filter { $0.size <= 512 * 1024 * 1024 }.map(\.id)
-                selection.formUnion(ids)
-            }.disabled(visible.isEmpty)
+            let supportedIDs=Set(visible.filter{$0.size <= 512 * 1024 * 1024}.map(\.id))
+            Button("Select all visible supported saves") {selection.formUnion(supportedIDs)}
+                .disabled(supportedIDs.isEmpty || supportedIDs.isSubset(of:selection))
             if !selection.isEmpty { Button("Clear selection") { selection = [] } }
         }
     }
@@ -6216,13 +6259,23 @@ private struct HandoffDraft: Identifiable {
     private func ownerSection(_ owner: String) -> some View {
         Section {
             ForEach(entries(for: owner)) { entry in
-                DownloadSaveRow(entry: entry, selected: selectionBinding(entry.id))
+                DownloadSaveRow(entry:entry,selected:selectionBinding(entry.id),experimentalLayout:experimentalLayout)
             }
         } header: {
             VStack(alignment:.leading,spacing:3) {
                 Text(privacyMode ? "User \((owners.firstIndex(of:owner) ?? 0)+1)" : ownerName(owner) + " · " + owner)
                 let total=entries(for:owner).reduce(0.0){$0+Double(max(0,$1.size))}
                 Text("\(entries(for:owner).count) games · \(ByteCountFormatter.string(fromByteCount:Int64(min(total,Double(Int64.max/2))),countStyle:.binary)) visible").garlicFont(.caption)
+                if experimentalLayout {
+                    let ids=Set(entries(for:owner).filter{$0.size <= 512 * 1024 * 1024}.map(\.id))
+                    let allSelected = !ids.isEmpty && ids.isSubset(of:selection)
+                    Button {
+                        if allSelected {selection.subtract(ids)}
+                        else {selection.formUnion(ids)}
+                    } label:{
+                        Text(LocalizedStringKey(allSelected ? "Deselect all" : "Select all"))
+                    }.buttonStyle(.borderless).disabled(ids.isEmpty)
+                }
             }
         }
     }
@@ -6233,8 +6286,22 @@ private struct HandoffDraft: Identifiable {
                 Text(model.localized("Selected size: ")+ByteCountFormatter.string(fromByteCount:Int64(selectedBytes),countStyle:.binary)).garlicFont(.caption).foregroundStyle(.secondary)
             }
             Text("Select saves across different users. You can download more without reopening the connection.").garlicFont(.caption)
-            Button("Finish and reboot PS5") { confirmReboot = true }
         }
+    }
+    private var downloadActionBar:some View {
+        VStack(spacing:8) {
+            if !selection.isEmpty {
+                Text(model.localized("Selected size: ")+ByteCountFormatter.string(fromByteCount:Int64(selectedBytes),countStyle:.binary))
+                    .garlicFont(.caption).foregroundStyle(.secondary)
+            }
+            Button(action:downloadSelected) {
+                Label("Download \(selection.count) selected",systemImage:"arrow.down.circle")
+                    .frame(maxWidth:.infinity,minHeight:44)
+            }.buttonStyle(.borderedProminent).tint(palette.button ?? Color.accentColor)
+                .disabled(selection.isEmpty)
+        }
+        .padding(.horizontal,20).padding(.vertical,10)
+        .background(.regularMaterial)
     }
     private var finishSection: some View {
         Section("Finish session") {
@@ -6246,19 +6313,35 @@ private struct HandoffDraft: Identifiable {
 @MainActor private struct DownloadSaveRow: View {
     let entry: ConsoleSaveEntry
     @Binding var selected: Bool
+    let experimentalLayout:Bool
     private var details: String {
         let mib = Double(entry.size) / 1048576.0
         let size = mib.formatted(.number.precision(.fractionLength(1)))
         return entry.titleID + " · " + size + " MiB"
     }
-    var body: some View {
-        Toggle(isOn: $selected) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(entry.title).garlicFont(.headline)
-                Text(details).garlicFont(.caption).foregroundStyle(.secondary)
-            }
+    private var rowText:some View {
+        VStack(alignment:.leading,spacing:4) {
+            Text(entry.title).garlicFont(.headline)
+            Text(details).garlicFont(.caption).foregroundStyle(.secondary)
         }
-        .disabled(entry.size > 512 * 1024 * 1024)
+    }
+    var body:some View {
+        Group {
+            if experimentalLayout {
+                Button {selected.toggle()} label:{
+                    HStack(spacing:12) {
+                        Image(systemName:selected ? "checkmark.circle.fill" : "circle")
+                            .font(.title2).foregroundStyle(selected ? Color.accentColor : Color.secondary)
+                            .accessibilityHidden(true)
+                        rowText.foregroundStyle(Color.primary)
+                        Spacer(minLength:0)
+                    }.frame(minHeight:44).contentShape(Rectangle())
+                }.buttonStyle(.plain)
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+            } else {
+                Toggle(isOn:$selected) {rowText}
+            }
+        }.disabled(entry.size > 512 * 1024 * 1024)
     }
 }
 

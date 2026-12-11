@@ -1650,3 +1650,6 @@
 
 "Free queue closed" = "免费队列已关闭";
 "Free queue closed. New free jobs are paused. Your saves and accepted jobs are kept." = "免费队列已关闭。新的免费任务已暂停。你的存档和已接受的任务将保留。";
+
+"Experimental download layout" = "实验性下载布局";
+"Try a simpler save picker with a fixed download button and collapsible PSN profiles. Turn this off to return to the original layout." = "试用更简洁的存档选择界面，包含固定的下载按钮和可折叠的 PSN 资料。关闭此选项即可恢复原有布局。";
