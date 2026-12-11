@@ -236,7 +236,13 @@ actor PublicSaveLibrary {
     func writeWorkspaceExport(_ source:URL,name:String)throws->URL {
         let folder=documents.appendingPathComponent("Exports",isDirectory:true)
         try ensureGroup(folder)
-        let target=unique(folder,clean(name)+".zip")
+        let base=clean(name)
+        var target=folder.appendingPathComponent(base+".zip")
+        var index=2
+        while fm.fileExists(atPath:target.path) {
+            target=folder.appendingPathComponent(base+" ("+String(index)+").zip")
+            index+=1
+        }
         try copyProtected(source,to:target)
         return target
     }
