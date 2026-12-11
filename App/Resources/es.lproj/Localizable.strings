@@ -1666,3 +1666,7 @@
 "Replace only the corresponding decrypted story file in an exported workspace copy. Keep the original metadata and all other files." = "Reemplaza solo el archivo de historia descifrado correspondiente en una copia del espacio exportado. Conserva los metadatos originales y los demás archivos.";
 
 "Using account default" = "Usando el modo predeterminado de la cuenta";
+
+"Save Editor" = "Editor de partidas";
+"Enable local save editor" = "Activar editor local";
+"The local editor runtime is not included in this build." = "Este build no incluye el motor del editor local.";

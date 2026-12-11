@@ -1666,3 +1666,7 @@
 "Replace only the corresponding decrypted story file in an exported workspace copy. Keep the original metadata and all other files." = "仅替换导出工作区副本中对应的解密剧情文件。保留原始元数据和其他文件。";
 
 "Using account default" = "正在使用账户默认模式";
+
+"Save Editor" = "存档编辑器";
+"Enable local save editor" = "启用本地存档编辑器";
+"The local editor runtime is not included in this build." = "此版本未包含本地编辑器运行环境。";

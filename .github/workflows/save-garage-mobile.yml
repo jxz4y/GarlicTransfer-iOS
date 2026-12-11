@@ -4,6 +4,8 @@ on:
     branches: [developer]
     paths:
       - 'Scripts/SaveGarageMobileProbe.py'
+      - 'Scripts/SaveGarageEditorOnly.py'
+      - 'Scripts/test_SaveGarageEditorOnly.py'
       - '.github/workflows/save-garage-mobile.yml'
   workflow_dispatch:
 permissions:
@@ -24,6 +26,8 @@ jobs:
           git -C "$RUNNER_TEMP/save-garage" fetch --depth=1 https://github.com/NotHGM/save-garage.git 381f458fe8096cbaddc3eef4947fb0f0f3eeedd1
           git -C "$RUNNER_TEMP/save-garage" checkout --detach FETCH_HEAD
           test "$(git -C "$RUNNER_TEMP/save-garage" rev-parse HEAD)" = 381f458fe8096cbaddc3eef4947fb0f0f3eeedd1
+      - name: Verify local editor API boundary
+        run: python3 -m unittest discover -s Scripts -p 'test_SaveGarageEditorOnly.py'
       - name: Select Python 3.13
         run: |
           set -euo pipefail

@@ -400,6 +400,7 @@ struct ReportLogView:View {
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("privacyMode") private var privacyMode=false
     @AppStorage("experimentalDownloadLayout") private var experimentalDownloadLayout=false
+    @AppStorage("experimentalLocalSaveEditor") private var experimentalLocalSaveEditor=false
     @ObservedObject var model:Model
     @ObservedObject var updates:UpdateMonitor
     private enum CacheAction: String, Identifiable {
@@ -470,6 +471,12 @@ struct ReportLogView:View {
             Section("Download Saves") {
                 Toggle("Experimental download layout",isOn:$experimentalDownloadLayout).disabled(model.downloading || model.busy)
                 Text("Try a simpler save picker with a fixed download button and collapsible PSN profiles. Turn this off to return to the original layout.").garlicFont(.caption).foregroundStyle(.secondary)
+            }
+            Section("Save Editor") {
+                Toggle("Enable local save editor",isOn:$experimentalLocalSaveEditor)
+                    .disabled(true)
+                Text("The local editor runtime is not included in this build.").garlicFont(.caption).foregroundStyle(.secondary)
+                Link("Save Garage by NotHGM",destination:URL(string:"https://github.com/NotHGM/save-garage")!)
             }
             Section("Processing speed") {
                 Picker("Mode",selection:Binding(get:{updates.previewsNonPriority ? .standard : model.processingMode},set:{if !updates.previewsNonPriority {model.setProcessingMode($0)}})) {
