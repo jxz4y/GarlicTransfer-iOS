@@ -27,7 +27,6 @@ import GarlicCore
         if (try? OnlineNetworkSettings.origin(server))==nil {
             Text("Enter a valid HTTPS server root URL.").garlicFont(.caption).foregroundStyle(.secondary)
         }
-        DisclosureGroup("Advanced server key") {
         LabeledContent("Server key",value:model.credentials==nil ? model.localized("Not configured") : "••••••••••••")
         if editingKey {
             HStack {
@@ -40,11 +39,10 @@ import GarlicCore
             Button("Save server key"){
                 do {try model.setManualWorkerKey(keyDraft);keyDraft="";editingKey=false;showingKey=false;message="Manual server key saved. Not yet verified by the server."}
                 catch {message=error.localizedDescription}
-            }.disabled(!model.canChangeWorkerOrigin || server != model.workerOrigin.absoluteString || keyDraft.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty)
+            }.disabled(!model.canChangeWorkerOrigin || (try? OnlineNetworkSettings.origin(server)) != model.workerOrigin || keyDraft.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty)
             Button("Cancel editing",role:.cancel){keyDraft="";editingKey=false;showingKey=false}
         } else {
-            Button("Edit server key"){keyDraft=model.credentials?.worker_key ?? "";editingKey=true;showingKey=false}.disabled(!model.canChangeWorkerOrigin || server != model.workerOrigin.absoluteString)
-        }
+            Button("Edit server key"){keyDraft=model.credentials?.worker_key ?? "";editingKey=true;showingKey=false}.disabled(!model.canChangeWorkerOrigin || (try? OnlineNetworkSettings.origin(server)) != model.workerOrigin)
         }
         if !message.isEmpty {Text(model.localized(privacyMode ? "Hidden in Privacy mode" : message)).garlicFont(.caption).foregroundStyle(.secondary)}
         if let reason=model.hostedServerChangeBlockReason {

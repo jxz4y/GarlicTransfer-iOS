@@ -3974,7 +3974,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     // A newly paired console starts with its summary collapsed.
                     showConsoleManagement=false
                 }
-                if model.showTransferFreeQueueNotice {
+                if model.showTransferFreeQueueNotice || (updates.previewsNonPriority && model.officialHostedQueue && !model.useLocalTransferOracle) {
                     panel {FreeQueueNotice(model:model)}
                 }
                 if model.useLocalWorker || model.useLocalTransferOracle {
@@ -4482,7 +4482,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
     private var saves: some View {
         List {
             Group {
-            if model.officialHostedQueue && !model.useLocalWorker && !model.hasVerifiedPriority {
+            if model.officialHostedQueue && !model.useLocalWorker && (!model.hasVerifiedPriority || updates.previewsNonPriority) {
                 Section {FreeQueueNotice(model:model)}
             }
             Section("Save operations") {
@@ -4737,7 +4737,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
     private var activity: some View {
         List {
             Group {
-            if model.officialHostedQueue && !model.useLocalWorker && !model.hasVerifiedPriority {
+            if model.officialHostedQueue && !model.useLocalWorker && (!model.hasVerifiedPriority || updates.previewsNonPriority) {
                 Section {FreeQueueNotice(model:model)}
             }
             Section("Processing queue") {
@@ -4906,7 +4906,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             .accessibilityElement(children:.combine)
     }
     @ViewBuilder private var supportSettingsCard:some View {
-        if !model.officialHostedQueue {
+        if !model.officialHostedQueue || updates.previewsNonPriority {
             supportOfferCard
         } else if let preview=updates.supporterPreviewMembership {
             SupporterMembershipCard(membership:preview,accent:accent,dashboard:model.workerDashboard,preview:true)
@@ -5983,6 +5983,7 @@ private struct HandoffDraft: Identifiable {
 }
 
 @MainActor struct DownloadView: View {
+    @ObservedObject private var updates=UpdateMonitor.shared
     @Environment(\.garlicScreenPalette) private var palette
     @AppStorage("privacyMode") private var privacyMode=false
     @ObservedObject var model: Model
@@ -6072,7 +6073,7 @@ private struct HandoffDraft: Identifiable {
         }
         .interactiveDismissDisabled(model.downloading)
         .task {
-            if model.showTransferFreeQueueNotice {await model.refreshFreeQueue()}
+            if model.showTransferFreeQueueNotice || (updates.previewsNonPriority && model.officialHostedQueue && !model.useLocalTransferOracle) {await model.refreshFreeQueue()}
         }
         .sheet(item:$accountEditor) { draft in
             AccountEditorView(draft:draft,model:model,allowDownloadSession:true)
@@ -6085,7 +6086,7 @@ private struct HandoffDraft: Identifiable {
     private var downloadList: some View {
         List {
             Group {
-            if model.showTransferFreeQueueNotice && !model.downloading {
+            if (model.showTransferFreeQueueNotice || (updates.previewsNonPriority && model.officialHostedQueue && !model.useLocalTransferOracle)) && !model.downloading {
                 Section {FreeQueueNotice(model:model)}
             }
             connectionSection
@@ -6257,6 +6258,8 @@ private struct HandoffDraft: Identifiable {
 
 // Public queue capacity is safe to display in Privacy Mode.
 @MainActor struct FreeQueueNotice:View {
+    @ObservedObject private var updates=UpdateMonitor.shared
+    private var displayFull:Bool {model.freeQueueFull || (updates.previewsNonPriority && model.officialHostedQueue && (model.freeQueueCount.map{$0>=FreeQueuePolicy.limit} ?? false))}
     @ObservedObject var model:Model
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private var count:Int? {model.freeQueueCount ?? model.lastFreeQueueCount}
@@ -6265,22 +6268,22 @@ private struct HandoffDraft: Identifiable {
     // This does not change admission, transfer preflight or priority policy.
     private var highTraffic:Bool {current && (model.freeQueueCount.map{$0>=200} ?? false)}
     private var titleKey:String {
-        if model.freeQueueFull {return "Free queue is full"}
+        if displayFull {return "Free queue is full"}
         if !current {return model.freeQueueRefreshing && count==nil ? "Checking queue…" : "Free queue status unavailable"}
         return highTraffic ? "High traffic" : "Queue available"
     }
     private var symbol:String {
-        if model.freeQueueFull {return "exclamationmark.triangle.fill"}
+        if displayFull {return "exclamationmark.triangle.fill"}
         if !current {return "clock"}
         return highTraffic ? "clock.fill" : "checkmark.circle.fill"
     }
     private var statusColor:Color {
-        if model.freeQueueFull {return .orange}
+        if displayFull {return .orange}
         if !current {return .secondary}
         return highTraffic ? .yellow : .green
     }
     private var messageKey:String {
-        if model.freeQueueFull {return "New free jobs are paused. Your saves and accepted jobs are kept."}
+        if displayFull {return "New free jobs are paused. Your saves and accepted jobs are kept."}
         if !current {return count==nil ? "Free queue count unavailable" : "Queue data may be out of date"}
         return highTraffic ? "Jobs may take longer than usual." : "Space is available for new free jobs."
     }
@@ -6319,7 +6322,7 @@ private struct HandoffDraft: Identifiable {
     private var description:some View {
         VStack(alignment:.leading,spacing:3) {
             Text(LocalizedStringKey(messageKey))
-            if model.freeQueueFull && !current {Text("Queue data may be out of date")}
+            if displayFull && !current {Text("Queue data may be out of date")}
         }
         .garlicFont(.caption).foregroundStyle(.secondary)
         .fixedSize(horizontal:false,vertical:true)
@@ -6347,7 +6350,7 @@ private struct HandoffDraft: Identifiable {
                     .animation(.easeInOut(duration:0.25),value:count)
                     .accessibilityHidden(true)
             }
-            if model.freeQueueFull {
+            if displayFull {
                 if dynamicTypeSize.isAccessibilitySize {
                     VStack(alignment:.leading,spacing:2) {
                         description

@@ -103,10 +103,17 @@ private enum PublicPromotionJournal {
     // The developer menu visibility is persisted separately from token authorization.
     // Preview state is session-only and never passed into the worker or verified account model.
     @Published private(set) var supporterPreviewEnabled=false
+    @Published private(set) var nonPriorityPreviewEnabled=false
+    var previewsNonPriority:Bool {developerAccessGranted && nonPriorityPreviewEnabled}
+    func setNonPriorityPreview(_ enabled:Bool) {
+        nonPriorityPreviewEnabled=developerAccessGranted && enabled
+        if nonPriorityPreviewEnabled {supporterPreviewEnabled=false}
+    }
     @Published var supporterPreviewPlan:SupporterPreviewPlan = .monthly
     @Published var supporterPreviewDays=18
     func setSupporterPreview(_ enabled:Bool) {
         supporterPreviewEnabled=developerAccessGranted && enabled
+        if supporterPreviewEnabled {nonPriorityPreviewEnabled=false}
     }
     var supporterPreviewMembership:SupporterMembership? {
         guard developerAccessGranted,supporterPreviewEnabled else{return nil}
@@ -147,6 +154,7 @@ private enum PublicPromotionJournal {
     private func revokeDeveloperState() {
         preparedUpdate=nil;publishingRunID=nil;preparedIPA=nil;invalidatePreparedApproval()
         supporterPreviewEnabled=false
+        nonPriorityPreviewEnabled=false
         supporterPreviewPlan = .monthly
         supporterPreviewDays=18
         resetPublishingAccess()
