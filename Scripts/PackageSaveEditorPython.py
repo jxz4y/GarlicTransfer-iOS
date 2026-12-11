@@ -62,11 +62,15 @@ def install(support, app):
     xc = support / "Python.xcframework"
     slice_ = xc / "ios-arm64"
     source_framework = slice_ / "Python.framework"
-    stdlib = slice_ / "lib" / ("python" + VERSION)
+    # BeeWare stores shared pure Python modules separately from device binaries.
+    stdlib = xc / "lib" / ("python" + VERSION)
+    device_dynload = slice_ / "lib-arm64" / ("python" + VERSION) / "lib-dynload"
     if not (app / "GarlicTransferIOS").is_file():
         raise ValueError("Expected the built GarlicTransfer iOS application")
     if not (stdlib / "encodings" / "__init__.py").is_file():
-        raise ValueError("Device standard library missing")
+        raise ValueError("Shared Python standard library missing: " + str(stdlib))
+    if not device_dynload.is_dir():
+        raise ValueError("Device Python extensions missing: " + str(device_dynload))
     if not (stdlib / "LICENSE.txt").is_file():
         raise ValueError("Python standard library license missing")
     if (app / "python").exists() or (app / "Frameworks" / "Python.framework").exists():
@@ -80,6 +84,7 @@ def install(support, app):
         "__pycache__", "*.pyc", "*.pyo", "*.a", "config-*", "test", "tests",
         "ensurepip", "idlelib", "tkinter", "turtledemo", "site-packages"))
     dynload = home / "lib-dynload"
+    shutil.copytree(device_dynload, dynload, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     extensions = sorted(dynload.rglob("*.so"))
     if not extensions:
         raise ValueError("Device standard library extensions missing")

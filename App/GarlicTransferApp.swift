@@ -4987,7 +4987,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
         List {
             Section {
                 supportSettingsCard
-                    .listRowInsets(EdgeInsets(top:12,leading:20,bottom:12,trailing:20)).listRowBackground(usesCustomSurfaces ? surface : nil)
+                    .listRowInsets(EdgeInsets(top:14,leading:20,bottom:14,trailing:20)).listRowBackground(usesCustomSurfaces ? surface : nil)
             }
             Section {
                 NavigationLink(value:SettingsPage.support) {
@@ -5044,7 +5044,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                 }.listRowBackground(usesCustomSurfaces ? surface : nil)
             } header: {settingsHeader("Misc")}
         }.listStyle(.insetGrouped)
-        .listSectionSpacing(10)
+        .listSectionSpacing(14)
         .environment(\.defaultMinListRowHeight,44)
         .modifier(EBTListStyle(enabled:usesEBT && model.paletteColor("background")==nil,skinBackground:skinListBackground))
         .navigationTitle(model.localized("Settings"))
