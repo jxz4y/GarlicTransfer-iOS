@@ -46,6 +46,27 @@ final class ServerLoadPolicyTests:XCTestCase {
         XCTAssertFalse(FreeQueuePolicy.blocksNewTransfer(official:true,local:true,freeCount:500,priority:false))
         XCTAssertFalse(FreeQueuePolicy.blocksNewTransfer(official:false,local:false,freeCount:500,priority:false))
     }
+    func testServerFreeQueueClosureOverridesFallback() throws {
+        let now=Date(timeIntervalSince1970:10000)
+        for closed in [true,false] {
+            let data=Data("{\"queued\":168,\"free_queued\":100,\"workers_online\":25,\"timestamp\":10000,\"free_queue_closed\":\(closed)}".utf8)
+            let snapshot=try TransferOracleQueueSnapshot.parse(data)
+            XCTAssertEqual(snapshot.freeQueueClosed,closed)
+            XCTAssertEqual(FreeQueuePolicy.blocksNew(freeQueued:100,timestamp:now,now:now,priority:false,closed:closed),closed)
+        }
+        XCTAssertTrue(FreeQueuePolicy.blocksNew(freeQueued:nil,timestamp:now,now:now,priority:false,closed:true))
+        XCTAssertFalse(FreeQueuePolicy.blocksNew(freeQueued:501,timestamp:now,now:now,priority:false,closed:false))
+        XCTAssertFalse(FreeQueuePolicy.blocksNew(freeQueued:100,timestamp:now,now:now,priority:true,closed:true))
+        XCTAssertFalse(FreeQueuePolicy.blocksNew(freeQueued:100,timestamp:now.addingTimeInterval(-61),now:now,priority:false,closed:true))
+        XCTAssertTrue(FreeQueuePolicy.blocksNewTransfer(official:true,local:false,freeCount:100,priority:false,closed:true))
+        XCTAssertFalse(FreeQueuePolicy.blocksNewTransfer(official:true,local:false,freeCount:501,priority:false,closed:false))
+        XCTAssertFalse(FreeQueuePolicy.blocksNewTransfer(official:true,local:true,freeCount:100,priority:false,closed:true))
+        XCTAssertFalse(FreeQueuePolicy.blocksNewTransfer(official:false,local:false,freeCount:100,priority:false,closed:true))
+        XCTAssertFalse(FreeQueuePolicy.blocksNewTransfer(official:true,local:false,freeCount:100,priority:true,closed:true))
+        let legacy=try TransferOracleQueueSnapshot.parse(Data("{\"queued\":500,\"free_queued\":500,\"workers_online\":25,\"timestamp\":10000}".utf8))
+        XCTAssertNil(legacy.freeQueueClosed)
+        XCTAssertTrue(FreeQueuePolicy.blocksNew(freeQueued:legacy.freeQueued,timestamp:legacy.updatedAt,now:now,priority:false,closed:legacy.freeQueueClosed))
+    }
     func testFreeQueueLimitAndPriority() {
         let now=Date(timeIntervalSince1970:10000)
         func blocks(_ count:Int?,priority:Bool=false,age:TimeInterval=0)->Bool {

@@ -489,10 +489,16 @@ struct Item: Codable, QueueSubmissionEntry {
     }
     var lastFreeQueueCount:Int? {recentTransferQueue?.freeQueued}
     var freeQueueUpdatedAt:Date? {recentTransferQueue?.updatedAt}
-    var freeQueueFull:Bool {officialHostedQueue && !hasVerifiedPriority && (freeQueueCount.map{$0>=FreeQueuePolicy.limit} ?? false)}
+    var freeQueueClosed:Bool? {
+        guard let snapshot=recentTransferQueue else{return nil}
+        return FreeQueuePolicy.freshClosure(snapshot.freeQueueClosed,timestamp:snapshot.updatedAt,now:Date())
+    }
+    var freeQueueCapacityBlocked:Bool {FreeQueuePolicy.capacityBlocked(freeCount:freeQueueCount,closed:freeQueueClosed)}
+    var freeQueueFull:Bool {officialHostedQueue && !hasVerifiedPriority && freeQueueCapacityBlocked}
+    var freeQueueBlockMessage:String {freeQueueClosed == true ? FreeQueuePolicy.closedMessage : FreeQueuePolicy.fullMessage}
     var showTransferFreeQueueNotice:Bool {officialHostedQueue && !useLocalTransferOracle && !hasVerifiedPriority}
     var transferFreeQueueBlocked:Bool {
-        FreeQueuePolicy.blocksNewTransfer(official:officialHostedQueue,local:useLocalTransferOracle,freeCount:freeQueueCount,priority:hasVerifiedPriority)
+        FreeQueuePolicy.blocksNewTransfer(official:officialHostedQueue,local:useLocalTransferOracle,freeCount:freeQueueCount,priority:hasVerifiedPriority,closed:freeQueueClosed)
     }
     private func rememberFreeQueue(_ snapshot:TransferOracleQueueSnapshot) {
         guard officialHostedQueue else{return}
@@ -564,15 +570,15 @@ struct Item: Codable, QueueSubmissionEntry {
                 } catch {
                     try Task.checkCancellation()
                     if let cached=recentTransferQueue,
-                       TransferOraclePreflight.decision(queued:cached.queued,workers:cached.workersOnline,timestamp:cached.updatedAt,now:Date()) == .deferTransfer {snapshot=cached}
+                       (FreeQueuePolicy.blocksNew(freeQueued:cached.freeQueued,timestamp:cached.updatedAt,now:Date(),priority:hasVerifiedPriority,closed:cached.freeQueueClosed) || TransferOraclePreflight.decision(queued:cached.queued,workers:cached.workersOnline,timestamp:cached.updatedAt,now:Date()) == .deferTransfer) {snapshot=cached}
                 }
             }
             await authorization
             try await requireRemoteAuthorization(key:key)
             try Task.checkCancellation()
             if let snapshot {
-                if FreeQueuePolicy.blocksNew(freeQueued:snapshot.freeQueued,timestamp:snapshot.updatedAt,now:Date(),priority:hasVerifiedPriority) {
-                    throw WorkerError.invalid(FreeQueuePolicy.fullMessage)
+                if FreeQueuePolicy.blocksNew(freeQueued:snapshot.freeQueued,timestamp:snapshot.updatedAt,now:Date(),priority:hasVerifiedPriority,closed:snapshot.freeQueueClosed) {
+                    throw WorkerError.invalid(snapshot.freeQueueClosed == true ? FreeQueuePolicy.closedMessage : FreeQueuePolicy.fullMessage)
                 }
                 switch TransferOraclePreflight.decision(queued:snapshot.queued,workers:snapshot.workersOnline,timestamp:snapshot.updatedAt,now:Date(),priority:hasVerifiedPriority) {
                 case .unknown:break
@@ -901,7 +907,7 @@ struct Item: Codable, QueueSubmissionEntry {
         return false
     }
     func startDownload() {
-        if transferFreeQueueBlocked {downloadStatus=FreeQueuePolicy.fullMessage;return}
+        if transferFreeQueueBlocked {downloadStatus=freeQueueBlockMessage;return}
         guard canDownload,let selected=selectedConsole,let approval=ConsoleApprovalStore.load(selected.info.hostID),let key=transferKey else {return}
         launch(usesLocalHelper:useLocalTransferOracle) { [self] in
             downloading=true;downloadPhase="connecting";downloadEntries=[];downloadProfiles=[];chosenEntries=nil;finishDownload=nil
@@ -1092,7 +1098,7 @@ struct Item: Codable, QueueSubmissionEntry {
         })).sorted()
     }
     func startUpload(_ ids:Set<UUID>,destinationTitle:String="",allowTitleOverride:Bool=false,confirmOriginalAccount:Bool=false) {
-        if transferFreeQueueBlocked {uploadStatus=FreeQueuePolicy.fullMessage;return}
+        if transferFreeQueueBlocked {uploadStatus=freeQueueBlockMessage;return}
         guard canStartUpload(ids),let console=selectedConsole,let approval=ConsoleApprovalStore.load(console.info.hostID),let key=transferKey else{return}
         lastUploadSelection=ids
         resetUploadDisplay()
@@ -2770,7 +2776,7 @@ struct Item: Codable, QueueSubmissionEntry {
         if usesOfficialLoadPolicy {
             await refreshFreeQueue()
             try Task.checkCancellation()
-            if freeQueueFull {throw WorkerError.invalid(FreeQueuePolicy.fullMessage)}
+            if freeQueueFull {throw WorkerError.invalid(freeQueueBlockMessage)}
         }
         // Commit ALL members before the POST. A lost response cannot cause
         // the remaining members to be silently submitted again.
@@ -3133,7 +3139,7 @@ struct Item: Codable, QueueSubmissionEntry {
                             throw WorkerError.invalid("Accepted jobs recovered. Check GarlicSaves before removing the unconfirmed submission.")
                         }
                         if usesOfficialLoadPolicy && freeQueueFull && remaining.contains(where:{$0.phase=="pending" && $0.job==nil}) {
-                            throw WorkerError.invalid(FreeQueuePolicy.fullMessage)
+                            throw WorkerError.invalid(freeQueueBlockMessage)
                         }
                         guard remaining.isEmpty else{throw WorkerError.invalid("Queue contains an unresolved job. Check the dashboard.")}
                         break
@@ -6259,16 +6265,16 @@ private struct HandoffDraft: Identifiable {
 // Public queue capacity is safe to display in Privacy Mode.
 @MainActor struct FreeQueueNotice:View {
     @ObservedObject private var updates=UpdateMonitor.shared
-    private var displayFull:Bool {model.freeQueueFull || (updates.previewsNonPriority && model.officialHostedQueue && (model.freeQueueCount.map{$0>=FreeQueuePolicy.limit} ?? false))}
+    private var displayFull:Bool {model.freeQueueFull || (updates.previewsNonPriority && model.officialHostedQueue && model.freeQueueCapacityBlocked)}
     @ObservedObject var model:Model
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private var count:Int? {model.freeQueueCount ?? model.lastFreeQueueCount}
-    private var current:Bool {model.freeQueueCount != nil && !model.freeQueueRefreshFailed}
+    private var current:Bool {(model.freeQueueCount != nil || model.freeQueueClosed != nil) && !model.freeQueueRefreshFailed}
     // Use the existing near-capacity polling boundary for presentation only.
     // This does not change admission, transfer preflight or priority policy.
     private var highTraffic:Bool {current && (model.freeQueueCount.map{$0>=FreeQueuePolicy.highTrafficThreshold} ?? false)}
     private var titleKey:String {
-        if displayFull {return "Free queue is full"}
+        if displayFull {return model.freeQueueClosed == true ? "Free queue closed" : "Free queue is full"}
         if !current {return model.freeQueueRefreshing && count==nil ? "Checking queue…" : "Free queue status unavailable"}
         return highTraffic ? "High traffic" : "Queue available"
     }

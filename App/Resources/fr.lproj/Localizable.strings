@@ -1647,3 +1647,6 @@
 "The selected server returned HTTP 404 for /api/v1/device/token. Request a new code or contact its administrator." = "Le serveur sélectionné a renvoyé HTTP 404 pour /api/v1/device/token. Demandez un nouveau code ou contactez son administrateur.";
 
 "Christmas" = "Noël";
+
+"Free queue closed" = "File gratuite fermée";
+"Free queue closed. New free jobs are paused. Your saves and accepted jobs are kept." = "File gratuite fermée. Les nouvelles tâches gratuites sont suspendues. Vos sauvegardes et tâches acceptées sont conservées.";

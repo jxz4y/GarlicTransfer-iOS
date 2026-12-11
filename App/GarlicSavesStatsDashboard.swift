@@ -160,17 +160,22 @@ import GarlicCore
         NavigationStack {
             ScrollView {
                 VStack(alignment:.leading,spacing:16) {
-                    if let q=store.queueSnapshot,store.snapshot==nil || store.unavailable || q.freeQueued != nil {
+                    if let q=store.queueSnapshot,store.snapshot==nil || store.unavailable || q.freeQueued != nil || q.freeQueueClosed != nil {
                         VStack(alignment:.leading,spacing:8) {
                             if store.snapshot==nil || store.unavailable {
                                 LabeledContent("Queued",value:q.queued.formatted())
                                 LabeledContent("Workers online",value:q.workersOnline.formatted())
                             }
-                            if let free=FreeQueuePolicy.freshCount(q.freeQueued,timestamp:q.updatedAt,now:now) {
-                                Label(LocalizedStringKey(free>=FreeQueuePolicy.limit ? "Free queue is full" : "Free queue limit"),systemImage:"tray.full")
-                                    .foregroundStyle(free>=FreeQueuePolicy.limit ? Color.orange : accent)
+                            let closed=FreeQueuePolicy.freshClosure(q.freeQueueClosed,timestamp:q.updatedAt,now:now)
+                            let free=FreeQueuePolicy.freshCount(q.freeQueued,timestamp:q.updatedAt,now:now)
+                            let blocked=FreeQueuePolicy.capacityBlocked(freeCount:free,closed:closed)
+                            if closed != nil || free != nil {
+                                Label(LocalizedStringKey(closed == true ? "Free queue closed" : (blocked ? "Free queue is full" : "Free queue limit")),systemImage:"tray.full")
+                                    .foregroundStyle(blocked ? Color.orange : accent)
+                            }
+                            if let free {
                                 Text("\(free) / \(FreeQueuePolicy.limit) jobs queued").monospacedDigit()
-                                ProgressView(value:Double(min(free,FreeQueuePolicy.limit)),total:Double(FreeQueuePolicy.limit)).tint(free>=FreeQueuePolicy.limit ? .orange : accent)
+                                ProgressView(value:Double(min(free,FreeQueuePolicy.limit)),total:Double(FreeQueuePolicy.limit)).tint(blocked ? Color.orange : accent)
                             }
                             if FreeQueuePolicy.freshCount(0,timestamp:q.updatedAt,now:now)==nil {Text("Queue data may be out of date").foregroundStyle(.secondary)}
                         }.garlicFont(.subheadline).padding(12).background(surface,in:panelShape)
