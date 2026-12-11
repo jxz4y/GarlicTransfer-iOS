@@ -3524,6 +3524,8 @@ struct Item: Codable, QueueSubmissionEntry {
 }
 private enum MobileTab: Hashable { case home, saves, activity, settings }
 @MainActor private struct ContentView: View {
+    @AppStorage("experimentalSaveGarageHandoff") private var experimentalSaveGarageHandoff=false
+    @AppStorage("saveGarageEditorOrigin") private var saveGarageEditorOrigin=""
     @AppStorage("privacyMode") private var privacyMode=false
     @AppStorage("ipadTextScale") private var ipadTextScale=0.0
     @AppStorage("appFontSelection") private var appFontSelection=AppFontChoice.theme
@@ -4490,6 +4492,17 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             Group {
             if model.officialHostedQueue && !model.useLocalWorker && (!model.hasVerifiedPriority || updates.previewsNonPriority) {
                 Section {FreeQueueNotice(model:model)}
+            }
+            if experimentalSaveGarageHandoff && model.operation == .decrypt {
+                Section("External save editor") {
+                    if let origin=try? OnlineNetworkSettings.origin(saveGarageEditorOrigin), !saveGarageEditorOrigin.isEmpty {
+                        Link(destination:origin) {Label("Open Save Garage",systemImage:"arrow.up.right.square")}
+                    } else {
+                        Text("Configure an HTTPS editor address in Experimental settings.").garlicFont(.caption).foregroundStyle(.secondary)
+                    }
+                    Text("Use only an editor you trust. Editing happens outside GarlicTransfer.").garlicFont(.caption).foregroundStyle(.secondary)
+                    Text("Replace only the corresponding decrypted story file in an exported workspace copy. Keep the original metadata and all other files.").garlicFont(.caption).foregroundStyle(.secondary)
+                }
             }
             Section("Save operations") {
                 Picker("Operation",selection:$model.operation) {

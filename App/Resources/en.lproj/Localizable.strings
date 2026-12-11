@@ -1653,3 +1653,14 @@
 
 "Experimental download layout" = "Experimental download layout";
 "Try a simpler save picker with a fixed download button and collapsible PSN profiles. Turn this off to return to the original layout." = "Try a simpler save picker with a fixed download button and collapsible PSN profiles. Turn this off to return to the original layout.";
+
+"External save editor" = "Editor de partidas externo";
+"Enable Save Garage handoff" = "Activar conexión con Save Garage";
+"Save Garage by NotHGM" = "Save Garage de NotHGM";
+"Editor HTTPS address" = "Dirección HTTPS del editor";
+"Run Save Garage on a trusted computer with secure HTTPS access. Export a decrypted copy, edit it there, then import the edited workspace under Encrypt. No files or credentials are sent automatically." = "Ejecuta Save Garage en un ordenador de confianza con acceso HTTPS seguro. Exporta una copia descifrada, edítala allí e importa el espacio de trabajo editado en Cifrar. No se envían archivos ni credenciales automáticamente.";
+"Open Save Garage" = "Abrir Save Garage";
+"Save Garage setup guide" = "Guía de configuración de Save Garage";
+"Configure an HTTPS editor address in Experimental settings." = "Configura una dirección HTTPS del editor en los ajustes experimentales.";
+"Use only an editor you trust. Editing happens outside GarlicTransfer." = "Usa únicamente un editor de confianza. La edición se realiza fuera de GarlicTransfer.";
+"Replace only the corresponding decrypted story file in an exported workspace copy. Keep the original metadata and all other files." = "Reemplaza solo el archivo de historia descifrado correspondiente en una copia del espacio exportado. Conserva los metadatos originales y los demás archivos.";

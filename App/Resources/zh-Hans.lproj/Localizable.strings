@@ -1653,3 +1653,14 @@
 
 "Experimental download layout" = "实验性下载布局";
 "Try a simpler save picker with a fixed download button and collapsible PSN profiles. Turn this off to return to the original layout." = "试用更简洁的存档选择界面，包含固定的下载按钮和可折叠的 PSN 资料。关闭此选项即可恢复原有布局。";
+
+"External save editor" = undefined;
+"Enable Save Garage handoff" = undefined;
+"Save Garage by NotHGM" = undefined;
+"Editor HTTPS address" = undefined;
+"Run Save Garage on a trusted computer with secure HTTPS access. Export a decrypted copy, edit it there, then import the edited workspace under Encrypt. No files or credentials are sent automatically." = undefined;
+"Open Save Garage" = undefined;
+"Save Garage setup guide" = undefined;
+"Configure an HTTPS editor address in Experimental settings." = undefined;
+"Use only an editor you trust. Editing happens outside GarlicTransfer." = undefined;
+"Replace only the corresponding decrypted story file in an exported workspace copy. Keep the original metadata and all other files." = undefined;
