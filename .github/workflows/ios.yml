@@ -128,9 +128,9 @@ jobs:
   build:
     needs: [native-helper, personal-helper]
     if: ${{ always() && !cancelled() && inputs.promotion_check_run == '' && !inputs.preview_only && (needs.native-helper.result == 'success' || needs.native-helper.result == 'skipped') && (needs.personal-helper.result == 'success' || needs.personal-helper.result == 'skipped') }}
-    # Developer builds use the standard Apple Silicon pool when the Intel
-    # pool cannot allocate a host. Keep public/RC runner selection unchanged.
-    runs-on: ${{ github.ref == 'refs/heads/developer' && 'macos-15' || 'macos-15-intel' }}
+    # Try the supported macOS 26 pool for developer builds after repeated
+    # pre-runner cancellations on both macOS 15 labels. Keep public/RC unchanged.
+    runs-on: ${{ github.ref == 'refs/heads/developer' && 'macos-26' || 'macos-15-intel' }}
     timeout-minutes: 30
     outputs:
       artifact: ${{ steps.package.outputs.artifact }}

@@ -58,7 +58,7 @@ struct Item: Codable, QueueSubmissionEntry {
     @Published private(set) var garlicSavesAccount:GarlicSavesAccount?
     @Published private(set) var accountStatusLoading=false
     @Published private(set) var accountStatusUnavailable=false
-    @Published private(set) var accountStatusRejected=false
+    @Published private(set) var accountStatusRejected=UserDefaults.standard.bool(forKey:"garlicRevocationCleanupPending")
     @Published private(set) var revocationCleanupPending=UserDefaults.standard.bool(forKey:"garlicRevocationCleanupPending")
     var garlicSavesAuthorizationState:GarlicSavesAuthorizationState {
         .resolve(hasCredentials:credentials != nil,checking:accountStatusLoading,verified:garlicSavesAccount != nil,rejected:accountStatusRejected,unavailable:accountStatusUnavailable)
@@ -116,6 +116,7 @@ struct Item: Codable, QueueSubmissionEntry {
                 guard self.accountRefreshID==id,self.workerOrigin==origin,self.credentials?.worker_key==key else{return}
                 self.garlicSavesAccount=account
                 self.accountStatusChecked=Date();self.accountStatusUnavailable=false;self.accountStatusRejected=false
+                self.checkpointRevokedJobsIfIdle()
                 if self.status==GarlicSavesAuthorizationState.reauthorizeMessage {self.status="Authorized"}
             } catch {
                 guard !Task.isCancelled,self.accountRefreshID==id,self.workerOrigin==origin,self.credentials?.worker_key==key else{return}
@@ -160,34 +161,26 @@ struct Item: Codable, QueueSubmissionEntry {
         revocationCleanupPending=true
         UserDefaults.standard.set(true,forKey:"garlicRevocationCleanupPending")
         if runningOperation != nil && !useLocalWorker {task?.cancel()}
-        clearRevokedJobsIfIdle()
+        checkpointRevokedJobsIfIdle()
     }
-    // Drain active tasks before removing hosted job records. Keep every input
-    // and completed result, including imported files with no other local copy.
-    private func clearRevokedJobsIfIdle() {
-        guard revocationCleanupPending,!busy,queueAvailable else{return}
-        var next=items
-        let ids=Set(next.filter{QueueRecovery.shouldArchiveRevokedInput(phase:$0.phase,hasRemoteBinding:$0.job != nil || $0.remoteBatchID != nil || $0.remoteEncryptImage != nil,hasOutput:$0.output != nil,localSelected:useLocalWorker)}.map(\.id))
+    // Revocation stops hosted requests, not ownership of queued work. Persist
+    // the acceptance receipt before any credential replacement. Leave all
+    // phases, job tokens, batch mappings, inputs and outputs untouched.
+    @discardableResult private func checkpointRevokedJobsIfIdle()->Bool {
+        guard revocationCleanupPending else{return true}
+        guard !busy,queueAvailable else{return false}
         do {
-            for index in next.indices where ids.contains(next[index].id) {
-                next[index].phase=QueueRecovery.savedInputPhase
-                next[index].job=nil;next[index].remoteJobUnavailable=nil
-                next[index].remoteBatchID=nil;next[index].remoteEncryptImage=nil
-                next[index].batchID=nil;next[index].retryEncryptIndividually=nil
-            }
-            try persist(next)
-            items=next;acceptanceNeedsCheckpoint=false
             try flushAcceptedJobCheckpoint()
-            for id in ids {queueMessages.removeValue(forKey:id)}
-            revocationCleanupPending=false
-            UserDefaults.standard.removeObject(forKey:"garlicRevocationCleanupPending")
-            if !ids.isEmpty {
-                status="Authorization revoked. Queue cleared. Saves kept."
-                recordLog("Queue",status)
+            // Keep the durable rejection across restarts until verification
+            // succeeds or a different credential has been approved and saved.
+            if !accountStatusRejected && garlicSavesAccount != nil {
+                revocationCleanupPending=false
+                UserDefaults.standard.removeObject(forKey:"garlicRevocationCleanupPending")
             }
-        }catch {
-            status="Could not clear revoked jobs. Saves kept. Retry authorization after checking storage."
-            recordLog("Queue",status)
+            return true
+        } catch {
+            recordLog("Queue",GarlicSavesAuthorizationState.reauthorizeMessage)
+            return false
         }
     }
     var savedRevokedInputs:[Item] {items.filter{$0.phase==QueueRecovery.savedInputPhase && $0.operation==operation}}
@@ -702,7 +695,7 @@ struct Item: Codable, QueueSubmissionEntry {
         if uploadReviewActive {return "Finish the current transfer review before changing servers."}
         if authorizationInProgress {return "Finish or cancel authorization before changing servers."}
         if !queueAvailable {return "The queue could not be opened. Check Diagnostics before switching."}
-        if revocationCleanupPending {return "Authorization cleanup is pending. Check Diagnostics before switching."}
+        if revocationCleanupPending {return GarlicSavesAuthorizationState.reauthorizeMessage}
         let blockers=hostedServerBlockingItems
         if blockers.isEmpty {return nil}
         if canRequeueHostedServerFailures {return "Confirmed failed jobs can be requeued without submitting them."}
@@ -1265,7 +1258,7 @@ struct Item: Codable, QueueSubmissionEntry {
     @Published var items: [Item] = []
     @Published private(set) var queueAddFailureCount=0
     @Published var status = "Ready" { didSet { queueAddFailureCount=0;recordLog("Activity",status) } }
-    @Published var busy = false {didSet {if !busy {clearRevokedJobsIfIdle()}}}
+    @Published var busy = false {didSet {if !busy {checkpointRevokedJobsIfIdle()}}}
     @Published private(set) var keepAwake = UserDefaults.standard.object(forKey:"keepAwakeDuringWork") as? Bool ?? true
     @Published private(set) var backgroundWork = UserDefaults.standard.object(forKey:"backgroundWork") as? Bool ?? true
     @Published private(set) var manualProcessingMode=QueueProcessingMode(rawValue:UserDefaults.standard.string(forKey:"queueProcessingMode") ?? "")
@@ -2110,7 +2103,7 @@ struct Item: Codable, QueueSubmissionEntry {
         }
         pruneActivityLogs()
         recordLog("App","Opened")
-        clearRevokedJobsIfIdle()
+        checkpointRevokedJobsIfIdle()
     }
     func canSaveAccount(id:UUID?,allowDownloadSession:Bool=false)->Bool {
         PSNAccountWritePolicy.allowsSave(accountsAvailable:accountsAvailable,busy:busy,downloading:downloading,phase:downloadPhase,adding:id==nil,allowDownloadSession:allowDownloadSession)
@@ -2250,9 +2243,9 @@ struct Item: Codable, QueueSubmissionEntry {
         if fm.fileExists(atPath:checkpoint.path) {try fm.setAttributes(protection,ofItemAtPath:checkpoint.path)}
     }
     func authorize() {
-        clearRevokedJobsIfIdle()
-        guard !revocationCleanupPending else {
-            authorizationFeedback="Could not clear revoked jobs. Saves kept. Retry authorization after checking storage."
+        guard !busy else{return}
+        guard checkpointRevokedJobsIfIdle() else {
+            authorizationFeedback="Open the existing queue before changing authorization."
             return
         }
         launch { [self] in
@@ -2294,7 +2287,13 @@ struct Item: Codable, QueueSubmissionEntry {
             }
             do {try persist()} catch {items=before;throw error}
             try Keychain.save(replacement,origin:workerOrigin)
-            invalidateAccountStatus();credentials=replacement;authorization=nil;status="Authorized"
+            // Only a different approved credential can clear rejection without
+            // a successful live account check. An unchanged key stays blocked.
+            if previous?.worker_key != replacement.worker_key || previous?.installation_id != replacement.installation_id {
+                revocationCleanupPending=false
+                UserDefaults.standard.removeObject(forKey:"garlicRevocationCleanupPending")
+            }
+            invalidateAccountStatus(preserveRejection:revocationCleanupPending);credentials=replacement;authorization=nil;status="Authorized"
             api=WorkerClient(origin:workerOrigin,proxy:OnlineNetworkSettings.savedProxy,credentials:replacement)
             await refreshAccountStatus(force:true,duringAuthorization:true)
             if accountStatusRejected {status=GarlicSavesAuthorizationState.reauthorizeMessage}
@@ -3079,7 +3078,7 @@ struct Item: Codable, QueueSubmissionEntry {
         recordLog("Queue","Local "+op.rawValue+" batch completed.")
     }
     func runQueue(_ requested:GarlicCore.Operation? = nil) {
-        clearRevokedJobsIfIdle()
+        checkpointRevokedJobsIfIdle()
         guard !revocationCleanupPending || useLocalWorker else{return}
         let op=requested ?? operation
         launch(usesLocalHelper:useLocalWorker) { [self] in
