@@ -2,6 +2,15 @@ name: Build GarlicTransfer iOS
 on:
   workflow_dispatch:
     inputs:
+      developer_runner:
+        description: Developer macOS toolchain (no effect on main or release-candidate)
+        type: choice
+        default: xcode-27
+        options:
+          - xcode-27
+          - macos-26
+          - macos-15
+          - macos-15-intel
       experimental_helper:
         description: Include experimental local helper (development only)
         type: boolean
@@ -128,9 +137,9 @@ jobs:
   build:
     needs: [native-helper, personal-helper]
     if: ${{ always() && !cancelled() && inputs.promotion_check_run == '' && !inputs.preview_only && (needs.native-helper.result == 'success' || needs.native-helper.result == 'skipped') && (needs.personal-helper.result == 'success' || needs.personal-helper.result == 'skipped') }}
-    # Try the supported macOS 26 pool for developer builds after repeated
-    # pre-runner cancellations on both macOS 15 labels. Keep public/RC unchanged.
-    runs-on: ${{ github.ref == 'refs/heads/developer' && 'macos-26' || 'macos-15-intel' }}
+    # Try the separate Xcode 27 image on developer. Explicit dispatches can
+    # retain Xcode 26 on the original labels. Public/RC remain on Xcode 26.
+    runs-on: ${{ github.ref == 'refs/heads/developer' && (inputs.developer_runner || 'xcode-27') || 'macos-15-intel' }}
     timeout-minutes: 30
     outputs:
       artifact: ${{ steps.package.outputs.artifact }}
@@ -156,17 +165,24 @@ jobs:
             echo "::error::Public publishing requires a separately approved tested IPA promotion. Use preparation on the candidate."
             exit 1
           fi
-      - name: Select newest available iOS 26 Xcode
+      - name: Select required Xcode toolchain
+        env:
+          DEV_RUNNER: ${{ inputs.developer_runner || 'xcode-27' }}
         run: |
-          candidate="$(find /Applications -maxdepth 1 -type d -name 'Xcode_26*.app' | sort -V | tail -n 1)"
           set -euo pipefail
+          major=26
+          if [[ "$GITHUB_REF" == refs/heads/developer && "$DEV_RUNNER" == xcode-27 ]]; then
+            major=27
+          fi
+          candidate="$(find /Applications -maxdepth 1 -type d -name "Xcode_${major}*.app" | sort -V | tail -n 1)"
           if [ -z "$candidate" ]; then
-            echo "::error::The iOS 26 Xcode toolchain is required"
+            echo "::error::The selected Xcode toolchain is required"
             exit 1
           fi
           sudo xcode-select -s "$candidate/Contents/Developer"
           xcodebuild -version | tee "$RUNNER_TEMP/xcode-version.txt"
-          grep -Eq '^Xcode 26([.]|$)' "$RUNNER_TEMP/xcode-version.txt"
+          grep -Eq "^Xcode ${major}([.]|$)" "$RUNNER_TEMP/xcode-version.txt"
+          xcrun --sdk iphoneos --show-sdk-version
       - name: Verify clean source tree
         run: |
           set -euo pipefail

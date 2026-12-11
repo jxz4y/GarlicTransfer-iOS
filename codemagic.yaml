@@ -1,0 +1,17 @@
+# Manual developer-only fallback. No publishing or Apple signing credentials.
+workflows:
+  garlic-developer-fallback:
+    name: GarlicTransfer developer fallback (Xcode 26)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: 26.6
+      groups:
+        - garlic_fallback
+    scripts:
+      - name: Build and validate developer IPA
+        script: bash Scripts/BuildFallbackIPA.sh
+    artifacts:
+      - fallback-artifacts/*.ipa
+      - fallback-artifacts/*.sha256
+      - fallback-artifacts/provenance.txt
