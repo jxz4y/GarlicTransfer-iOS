@@ -1646,7 +1646,7 @@
 "The selected server returned HTTP 404 for /api/v1/device/code. Ask its administrator whether device authorization is supported." = "所选服务器的 /api/v1/device/code 返回 HTTP 404。请询问管理员是否支持设备授权。";
 "The selected server returned HTTP 404 for /api/v1/device/token. Request a new code or contact its administrator." = "所选服务器的 /api/v1/device/token 返回 HTTP 404。请申请新代码或联系管理员。";
 
-"Christmas" = "圣诞节";
+"Christmas Garlic" = "圣诞大蒜";
 
 "Free queue closed" = "免费队列已关闭";
 "Free queue closed. New free jobs are paused. Your saves and accepted jobs are kept." = "免费队列已关闭。新的免费任务已暂停。你的存档和已接受的任务将保留。";

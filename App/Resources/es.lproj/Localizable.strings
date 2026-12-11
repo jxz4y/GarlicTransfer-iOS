@@ -1646,7 +1646,7 @@
 "The selected server returned HTTP 404 for /api/v1/device/code. Ask its administrator whether device authorization is supported." = "El servidor seleccionado devolvió HTTP 404 en /api/v1/device/code. Pregunta a su administrador si admite la autorización de dispositivos.";
 "The selected server returned HTTP 404 for /api/v1/device/token. Request a new code or contact its administrator." = "El servidor seleccionado devolvió HTTP 404 en /api/v1/device/token. Solicita un código nuevo o contacta con su administrador.";
 
-"Christmas" = "Navidad";
+"Christmas Garlic" = "Ajo navideño";
 
 "Free queue closed" = "Cola gratuita cerrada";
 "Free queue closed. New free jobs are paused. Your saves and accepted jobs are kept." = "Cola gratuita cerrada. Los nuevos trabajos gratuitos están en pausa. Tus partidas y trabajos aceptados se conservan.";
