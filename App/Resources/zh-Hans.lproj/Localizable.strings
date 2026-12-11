@@ -1497,7 +1497,7 @@
 
 "Free queue count unavailable" = "无法获取免费队列数量";
 
-"Free queue is full (250 jobs). Wait until the queue drops below 250 or use Priority. Your saves are kept." = "免费队列已满（250 个任务）。请等待队列降至 250 以下或使用 Priority。你的存档将保留。";
+"Free queue is full (500 jobs). Wait until the queue drops below 500 or use Priority. Your saves are kept." = "免费队列已满（500 个任务）。请等待队列降至 500 以下或使用 Priority。你的存档将保留。";
 
 "Checking queue…" = "正在检查队列…";
 

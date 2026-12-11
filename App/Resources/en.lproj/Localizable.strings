@@ -1497,7 +1497,7 @@
 
 "Free queue count unavailable" = "Free queue count unavailable";
 
-"Free queue is full (250 jobs). Wait until the queue drops below 250 or use Priority. Your saves are kept." = "Free queue is full (250 jobs). Wait until the queue drops below 250 or use Priority. Your saves are kept.";
+"Free queue is full (500 jobs). Wait until the queue drops below 500 or use Priority. Your saves are kept." = "Free queue is full (500 jobs). Wait until the queue drops below 500 or use Priority. Your saves are kept.";
 
 "Checking queue…" = "Checking queue…";
 

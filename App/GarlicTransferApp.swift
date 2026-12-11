@@ -6266,7 +6266,7 @@ private struct HandoffDraft: Identifiable {
     private var current:Bool {model.freeQueueCount != nil && !model.freeQueueRefreshFailed}
     // Use the existing near-capacity polling boundary for presentation only.
     // This does not change admission, transfer preflight or priority policy.
-    private var highTraffic:Bool {current && (model.freeQueueCount.map{$0>=200} ?? false)}
+    private var highTraffic:Bool {current && (model.freeQueueCount.map{$0>=FreeQueuePolicy.highTrafficThreshold} ?? false)}
     private var titleKey:String {
         if displayFull {return "Free queue is full"}
         if !current {return model.freeQueueRefreshing && count==nil ? "Checking queue…" : "Free queue status unavailable"}

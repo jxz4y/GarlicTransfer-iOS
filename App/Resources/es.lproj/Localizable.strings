@@ -1497,7 +1497,7 @@
 
 "Free queue count unavailable" = "Recuento de la cola gratuita no disponible";
 
-"Free queue is full (250 jobs). Wait until the queue drops below 250 or use Priority. Your saves are kept." = "La cola gratuita está llena (250 trabajos). Espera hasta que baje de 250 o usa Priority. Tus partidas se conservan.";
+"Free queue is full (500 jobs). Wait until the queue drops below 500 or use Priority. Your saves are kept." = "La cola gratuita está llena (500 trabajos). Espera hasta que baje de 500 o usa Priority. Tus partidas se conservan.";
 
 "Checking queue…" = "Consultando la cola…";
 

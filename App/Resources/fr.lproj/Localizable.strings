@@ -1497,7 +1497,7 @@
 
 "Free queue count unavailable" = "Nombre de tâches gratuites indisponible";
 
-"Free queue is full (250 jobs). Wait until the queue drops below 250 or use Priority. Your saves are kept." = "La file gratuite est pleine (250 tâches). Attendez qu’elle passe sous 250 ou utilisez Priority. Vos sauvegardes sont conservées.";
+"Free queue is full (500 jobs). Wait until the queue drops below 500 or use Priority. Your saves are kept." = "La file gratuite est pleine (500 tâches). Attendez qu’elle passe sous 500 ou utilisez Priority. Vos sauvegardes sont conservées.";
 
 "Checking queue…" = "Vérification de la file…";
 

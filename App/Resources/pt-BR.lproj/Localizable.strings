@@ -1497,7 +1497,7 @@
 
 "Free queue count unavailable" = "Contagem da fila gratuita indisponível";
 
-"Free queue is full (250 jobs). Wait until the queue drops below 250 or use Priority. Your saves are kept." = "A fila gratuita está cheia (250 tarefas). Aguarde até que fique abaixo de 250 ou use Priority. Seus saves são preservados.";
+"Free queue is full (500 jobs). Wait until the queue drops below 500 or use Priority. Your saves are kept." = "A fila gratuita está cheia (500 tarefas). Aguarde até que fique abaixo de 500 ou use Priority. Seus saves são preservados.";
 
 "Checking queue…" = "Consultando a fila…";
 
