@@ -1867,6 +1867,7 @@ struct Item: Codable, QueueSubmissionEntry {
     private var discoveryTask:Task<Void,Never>?
     private var pairedProbeTask:Task<Void,Never>?
     private var automaticDiscovery=false
+    private var jbConfigurationScopes=Set<UUID>()
     @Published private(set) var autoReconnect = UserDefaults.standard.object(forKey:"autoReconnectPS5") as? Bool ?? true
     private var reconnectLoop: Task<Void,Never>?
     private var foreground = false
@@ -1880,7 +1881,7 @@ struct Item: Codable, QueueSubmissionEntry {
     private var nextProbe = Date.distantPast
     private var pairedProbeMisses=0
     private func probePairedConsole(_ selected:LocatedConsole) {
-        guard pairedProbeTask==nil else{return}
+        guard jbConfigurationScopes.isEmpty,pairedProbeTask==nil else{return}
         let generation=probeGeneration
         let host=selected.info.hostID.lowercased(),ip=selected.ip
         pairedProbeTask=Task { [weak self] in
@@ -1905,6 +1906,25 @@ struct Item: Codable, QueueSubmissionEntry {
                 }
             }
         }
+    }
+    // The JB helper has its own independent discovery and direct-IP checks.
+    // Suspend only automatic transfer-console probes while configuring it.
+    // Generation invalidation prevents a cancelled probe from publishing
+    // stale results or clearing the state of a later explicit discovery.
+    func beginJBConfiguration(_ scope:UUID) {
+        guard jbConfigurationScopes.insert(scope).inserted,jbConfigurationScopes.count==1 else{return}
+        pairedProbeTask?.cancel();pairedProbeTask=nil
+        if searching && automaticDiscovery {
+            probeGeneration=UUID()
+            discoveryTask?.cancel();discoveryTask=nil
+            automaticDiscovery=false
+            searching=false
+            if selectedConsole==nil {console="Not connected"}
+        }
+    }
+    func endJBConfiguration(_ scope:UUID) {
+        guard jbConfigurationScopes.remove(scope) != nil,jbConfigurationScopes.isEmpty else{return}
+        nextProbe=Date().addingTimeInterval(selectedConsole == nil ? 5 : 15)
     }
     private var lastFullScan = Date.distantPast
     func setAutoReconnect(_ enabled:Bool) {
@@ -1932,7 +1952,7 @@ struct Item: Codable, QueueSubmissionEntry {
         reconnectLoop=Task { [weak self] in
             while !Task.isCancelled {
                 guard let self else { return }
-                if !self.uploadReviewActive && !self.busy && !self.searching && !self.pairing && Date() >= self.nextProbe {
+                if self.jbConfigurationScopes.isEmpty && !self.uploadReviewActive && !self.busy && !self.searching && !self.pairing && Date() >= self.nextProbe {
                     if let selected=self.selectedConsole,ConsoleApprovalStore.exists(selected.info.hostID) {
                         self.probePairedConsole(selected)
                     } else {self.discover(automatic:true)}
@@ -3419,6 +3439,7 @@ struct Item: Codable, QueueSubmissionEntry {
         nextProbe=Date().addingTimeInterval(15)
     }
     func discover(manual: Bool = false, automatic: Bool = false, fullSearch:Bool=false) {
+        guard !automatic || jbConfigurationScopes.isEmpty else{return}
         guard canManageConsoles else { return }
         pairedProbeMisses=0
         let manualIP = manual ? consoleIP.trimmingCharacters(in:.whitespacesAndNewlines) : nil

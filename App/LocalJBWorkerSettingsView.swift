@@ -22,6 +22,7 @@ import GarlicCore
     @State private var detailedChecks:[DiagnosticCheck]=[]
     @State private var checkedAt:Date?
     @Environment(\.openURL) private var openURL
+    @State private var discoveryScope=UUID()
     @State private var confirmDirect=false
     @State private var confirmStart=false
     @State private var testedIP=""
@@ -268,7 +269,11 @@ import GarlicCore
                 }
             }
             }.listRowBackground(palette.card)
-        }.garlicListBackground(palette.background).navigationTitle(model.localized(volunteerSetup ? "Configure JB PS5" : "Personal Jailbreak Helper - Experimental")).onAppear{draft=limit;manualIP=savedIP;manualFirmware=JBFirmware(savedFirmware)?.description ?? ""}
+        }.garlicListBackground(palette.background).navigationTitle(model.localized(volunteerSetup ? "Configure JB PS5" : "Personal Jailbreak Helper - Experimental")).onAppear{
+            model.beginJBConfiguration(discoveryScope)
+            draft=limit;manualIP=savedIP;manualFirmware=JBFirmware(savedFirmware)?.description ?? ""
+        }
+        .onDisappear{model.endJBConfiguration(discoveryScope)}
         .confirmationDialog("Confirm direct PS5 connection",isPresented:$confirmDirect,titleVisibility:.visible){
             Button("Connect to my jailbroken PS5"){direct()}
             Button("Cancel",role:.cancel){}
@@ -446,6 +451,9 @@ import GarlicCore
                     else if !listener {message="Start the payload loader on your PS5 and check the connection again."}
                     else if checks.contains(where:{!$0.passed}) {message="Volunteer readiness blocked. Review the port checks below."}
                     else {message="Check the selected PS5, firmware and payload port before continuing."}
+                }
+                else if firmware != nil && (worker || listener) && !model.canConfigureLocalWorker {
+                    message=model.localWorkerConfigurationBlockReason ?? "Configuration is unavailable."
                 }
                 else if worker {message="Compatible helper detected."}
                 else if listener {message=deploy ? "Payload listener reachable. Start local helper to verify compatibility." : "Payload listener reachable. Enable automatic deployment or start the compatible helper manually."}
