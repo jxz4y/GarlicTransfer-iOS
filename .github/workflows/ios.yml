@@ -313,9 +313,30 @@ jobs:
           echo "GARLIC_MARKETING_VERSION=$version" >> "$GITHUB_ENV"
           echo "GARLIC_BUILD_NUMBER=$number" >> "$GITHUB_ENV"
           echo "Build number: $number"
+      - name: Prepare pinned embedded Python (developer only)
+        if: github.ref == 'refs/heads/developer'
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/garlic-python-ios"
+          mkdir -p "$root"
+          curl -fL --retry 2 --max-time 180 https://github.com/beeware/Python-Apple-support/releases/download/3.13-b19/Python-3.13-iOS-support.b19.tar.gz -o "$RUNNER_TEMP/garlic-python.tar.gz"
+          echo "f1d27dc103e12726381d23e564dca490ebd5ded1ef3d207dce8cdd2deff1dbb7  $RUNNER_TEMP/garlic-python.tar.gz" | shasum -a 256 -c -
+          tar -xzf "$RUNNER_TEMP/garlic-python.tar.gz" -C "$root"
+          test -f "$root/Python.xcframework/ios-arm64/Python.framework/Python"
+          echo "GARLIC_PYTHON_SUPPORT=$root" >> "$GITHUB_ENV"
       - name: Build device app without signing
         run: |
-          xcodebuild -project GarlicTransferIOS.xcodeproj -scheme GarlicTransferIOS -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='' ARCHS=arm64 MARKETING_VERSION="$GARLIC_MARKETING_VERSION" CURRENT_PROJECT_VERSION="$GARLIC_BUILD_NUMBER" build
+          set -euo pipefail
+          args=()
+          if [[ -n "${GARLIC_PYTHON_SUPPORT:-}" ]]; then
+            args+=("FRAMEWORK_SEARCH_PATHS=$(printf '%s' "$GARLIC_PYTHON_SUPPORT/Python.xcframework/ios-arm64")" 'OTHER_LDFLAGS=$(inherited) -framework Python' 'GCC_PREPROCESSOR_DEFINITIONS=$(inherited) GARLIC_PYTHON_RUNTIME=1' 'LD_RUNPATH_SEARCH_PATHS=$(inherited) @executable_path/Frameworks')
+          fi
+          xcodebuild -project GarlicTransferIOS.xcodeproj -scheme GarlicTransferIOS -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='' ARCHS=arm64 MARKETING_VERSION="$GARLIC_MARKETING_VERSION" CURRENT_PROJECT_VERSION="$GARLIC_BUILD_NUMBER" "${args[@]}"
+      - name: Install embedded Python into developer app before signing
+        if: github.ref == 'refs/heads/developer'
+        run: |
+          set -euo pipefail
+          python3 Scripts/PackageSaveEditorPython.py "$GARLIC_PYTHON_SUPPORT" build/Build/Products/Release-iphoneos/GarlicTransferIOS.app
       - name: Restore standard PNG icon resources and verify before signing
         run: |
           python3 Scripts/VerifyAppIcons.py --prepare-app build/Build/Products/Release-iphoneos/GarlicTransferIOS.app
