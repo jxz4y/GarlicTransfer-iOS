@@ -116,7 +116,6 @@ struct Item: Codable, QueueSubmissionEntry {
                 guard self.accountRefreshID==id,self.workerOrigin==origin,self.credentials?.worker_key==key else{return}
                 self.garlicSavesAccount=account
                 self.accountStatusChecked=Date();self.accountStatusUnavailable=false;self.accountStatusRejected=false
-                self.authorizationFeedback=nil
                 if self.status==GarlicSavesAuthorizationState.reauthorizeMessage {self.status="Authorized"}
             } catch {
                 guard !Task.isCancelled,self.accountRefreshID==id,self.workerOrigin==origin,self.credentials?.worker_key==key else{return}
@@ -2247,9 +2246,17 @@ struct Item: Codable, QueueSubmissionEntry {
     }
     func authorize() {
         clearRevokedJobsIfIdle()
-        guard !revocationCleanupPending else{return}
+        guard !revocationCleanupPending else {
+            authorizationFeedback="Could not clear revoked jobs. Saves kept. Retry authorization after checking storage."
+            return
+        }
         launch { [self] in
-            guard queueAvailable else{throw WorkerError.invalid("Open the existing queue before changing authorization.")}
+            authorizationFeedback=nil
+            guard queueAvailable else {
+                let error=WorkerError.invalid("Open the existing queue before changing authorization.")
+                authorizationFeedback=error.localizedDescription
+                throw error
+            }
             let previous=credentials
             let bound=items.filter{item in
                 item.phase != "done" && (item.job != nil || item.remoteBatchID != nil || item.remoteEncryptImage != nil || item.phase=="submitting" || item.phase=="known" || item.phase=="failed")
@@ -2290,6 +2297,9 @@ struct Item: Codable, QueueSubmissionEntry {
             else {status="Not verified"}
             } catch {
                 if !(error is CancellationError) {authorizationFeedback=error.localizedDescription}
+                // No account request is active after an interrupted approval.
+                // Retain any confirmed rejection and the current credentials.
+                if garlicSavesAccount==nil {accountStatusUnavailable=true}
                 throw error
             }
         }
@@ -5100,7 +5110,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     if model.status != "Ready" && model.status != "Authorized" {
                         Text(model.displayStatus(model.status,privateMode:privacyMode)).garlicFont(.caption).foregroundStyle(.secondary)
                     }
-                } else if model.garlicSavesAuthorizationState != .verified,let feedback=model.authorizationFeedback {
+                } else if let feedback=model.authorizationFeedback {
                     Text(model.displayStatus(feedback,privateMode:privacyMode)).garlicFont(.caption).foregroundStyle(.secondary)
                 } else if model.accountStatusRejected {
                     Text(model.localized(GarlicSavesAuthorizationState.reauthorizeMessage)).garlicFont(.caption).foregroundStyle(.secondary)

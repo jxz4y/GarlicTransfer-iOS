@@ -170,6 +170,30 @@ final class WorkerAPIContractTests:XCTestCase {
         XCTAssertEqual(requests.value,1)
     }
 
+    func testAccountVerificationHasHardDeadline()async {
+        let requests=RequestCounter()
+        let (worker,host)=client {request in
+            requests.add()
+            XCTAssertEqual(request.url?.path,"/api/v1/account")
+            XCTAssertEqual(request.httpMethod,"GET")
+            XCTAssertEqual(request.value(forHTTPHeaderField:"X-Worker-Key"),"replacement")
+            XCTAssertEqual(request.value(forHTTPHeaderField:"X-Installation-Id"),"new-installation")
+            return (-1,[:],Data())
+        }
+        defer{ContractURLProtocol.set(host,nil)}
+        let replacement=Credentials(worker_key:"replacement",installation_id:"new-installation",username:"owner")
+        let start=ContinuousClock.now
+        do {
+            _=try await worker.accountStatus(key:replacement.worker_key,replacement:replacement,deadline:start.advanced(by:.seconds(1)))
+            XCTFail("Expected bounded account verification")
+        } catch {
+            XCTAssertFalse(GarlicSavesAuthorizationState.isRejection(error))
+            XCTAssertEqual((error as? URLError)?.code,.timedOut)
+        }
+        XCTAssertLessThan(start.duration(to:.now),.seconds(3))
+        XCTAssertEqual(requests.value,1)
+    }
+
     func testAuthorizationCancelledBeforePolling()async throws {
         let code=try JSONDecoder().decode(DeviceCode.self,from:Data(#"{"device_code":"x","user_code":"y","verification_uri":"https://example.test","interval":3}"#.utf8))
         let client=WorkerClient()

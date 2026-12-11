@@ -374,12 +374,22 @@ public final class WorkerClient: @unchecked Sendable {
         PrivacyText.redact(PrivacyText.redactCredentials(message,known:known+[installationCredential?.installation_id ?? ""]))
     }
     public func accountStatus(key:String,replacement:Credentials?=nil) async throws -> GarlicSavesAccount {
+        try await accountStatus(key:key,replacement:replacement,deadline:ContinuousClock.now.advanced(by:.seconds(12)))
+    }
+    func accountStatus(key:String,replacement:Credentials?=nil,deadline:ContinuousClock.Instant) async throws -> GarlicSavesAccount {
         guard !key.isEmpty else{throw WorkerError.invalid("Authorize GarlicSaves first")}
         var req=request("api/v1/account",key:key,replacement:replacement)
         req.timeoutInterval=12
         req.setValue("application/json",forHTTPHeaderField:"Accept")
         req.cachePolicy = .reloadIgnoringLocalCacheData
-        let (data,http)=try await raw(req)
+        let (data,http):(Data,HTTPURLResponse)
+        do {
+            (data,http)=try await beforeDeadline(req,deadline:deadline) { [self] in
+                try await raw($0)
+            }
+        } catch WorkerError.expired {
+            throw URLError(.timedOut)
+        }
         // Never log the response body or worker key.
         guard (200..<300).contains(http.statusCode) else {
             throw WorkerError.http(http.statusCode,"Account status unavailable")

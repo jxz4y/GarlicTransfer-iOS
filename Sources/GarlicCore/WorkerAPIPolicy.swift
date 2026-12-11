@@ -134,8 +134,9 @@ public enum GarlicSavesAuthorizationState: Equatable {
         if rejected {return .rejected}
         if checking {return .checking}
         if verified {return .verified}
-        if unavailable {return .unavailable}
-        return .checking
+        // A stored key without a completed check is not verified. Only an
+        // active request can display the checking state.
+        return .unavailable
     }
 
     /// An unavailable account endpoint does not prove revocation. A previously
