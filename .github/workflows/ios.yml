@@ -128,7 +128,9 @@ jobs:
   build:
     needs: [native-helper, personal-helper]
     if: ${{ always() && !cancelled() && inputs.promotion_check_run == '' && !inputs.preview_only && (needs.native-helper.result == 'success' || needs.native-helper.result == 'skipped') && (needs.personal-helper.result == 'success' || needs.personal-helper.result == 'skipped') }}
-    runs-on: macos-15-intel
+    # Developer builds use the standard Apple Silicon pool when the Intel
+    # pool cannot allocate a host. Keep public/RC runner selection unchanged.
+    runs-on: ${{ github.ref == 'refs/heads/developer' && 'macos-15' || 'macos-15-intel' }}
     timeout-minutes: 30
     outputs:
       artifact: ${{ steps.package.outputs.artifact }}
