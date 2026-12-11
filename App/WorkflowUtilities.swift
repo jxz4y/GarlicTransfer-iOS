@@ -502,8 +502,13 @@ struct ReportLogView:View {
                         Text("A verified GitHub read token is required for the developer override.").garlicFont(.caption).foregroundStyle(.secondary)
                     }
                 }
-                if model.manualProcessingMode != nil && !updates.previewsNonPriority {
-                    Button("Use account default"){model.resetProcessingMode()}.disabled(model.busy)
+                if !updates.previewsNonPriority && !model.useLocalWorker {
+                    if model.manualProcessingMode != nil {
+                        Button("Use account default"){model.resetProcessingMode()}.buttonStyle(.borderless).disabled(model.busy)
+                    } else {
+                        Label("Using account default",systemImage:"checkmark.circle")
+                            .garlicFont(.caption).foregroundStyle(.green)
+                    }
                 }
                 Text(model.localized("Account default")+" · "+model.localized((updates.previewsNonPriority ? QueueProcessingMode.standard : model.accountDefaultProcessingMode).rawValue)+(model.hasVerifiedPriority && !updates.previewsNonPriority ? " · "+model.localized("Priority account") : "")).garlicFont(.caption).foregroundStyle(.secondary)
                 Text(model.localized(model.useLocalWorker ? "Local JB processing always runs one job at a time." : (!updates.previewsNonPriority && model.processingMode == .fast ? "Rolling queue, up to two jobs with automatic server-error fallback." : "One job at a time."))).garlicFont(.caption).foregroundStyle(.secondary)

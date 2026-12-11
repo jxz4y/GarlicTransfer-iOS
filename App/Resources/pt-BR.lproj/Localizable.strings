@@ -1664,3 +1664,5 @@
 "Configure an HTTPS editor address in Experimental settings." = "Configure um endereço HTTPS do editor nos ajustes experimentais.";
 "Use only an editor you trust. Editing happens outside GarlicTransfer." = "Use apenas um editor confiável. A edição ocorre fora do GarlicTransfer.";
 "Replace only the corresponding decrypted story file in an exported workspace copy. Keep the original metadata and all other files." = "Substitua apenas o arquivo de história descriptografado correspondente em uma cópia do espaço exportado. Preserve os metadados originais e os demais arquivos.";
+
+"Using account default" = "Usando o padrão da conta";

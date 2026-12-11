@@ -6142,6 +6142,9 @@ private struct HandoffDraft: Identifiable {
                     Text(model.displayStatus(model.downloadStatus,privateMode:privacyMode))
                         .garlicFont(.subheadline).textSelection(.enabled)
                         .frame(maxWidth:.infinity,alignment:.leading)
+                    if model.downloading && model.downloadPhase != "select" && model.downloadPhase != "finish" {
+                        ProgressView().padding(.top,2)
+                    }
                 }.padding(.vertical,4)
                 if canFinishSession {
                     Button {confirmReboot=true} label:{
@@ -6152,7 +6155,7 @@ private struct HandoffDraft: Identifiable {
             } else {
                 Text(model.displayStatus(model.downloadStatus,privateMode:privacyMode)).textSelection(.enabled)
             }
-            if model.downloading && model.downloadPhase != "select" && model.downloadPhase != "finish" {
+            if !experimentalLayout && model.downloading && model.downloadPhase != "select" && model.downloadPhase != "finish" {
                 ProgressView()
             }
             if !model.downloading {

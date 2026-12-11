@@ -1664,3 +1664,5 @@
 "Configure an HTTPS editor address in Experimental settings." = "请在实验性设置中配置编辑器 HTTPS 地址。";
 "Use only an editor you trust. Editing happens outside GarlicTransfer." = "仅使用可信编辑器。编辑在 GarlicTransfer 外部进行。";
 "Replace only the corresponding decrypted story file in an exported workspace copy. Keep the original metadata and all other files." = "仅替换导出工作区副本中对应的解密剧情文件。保留原始元数据和其他文件。";
+
+"Using account default" = "正在使用账户默认模式";
