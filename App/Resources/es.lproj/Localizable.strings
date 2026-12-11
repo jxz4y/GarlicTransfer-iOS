@@ -1654,13 +1654,13 @@
 "Experimental download layout" = "Diseño de descarga experimental";
 "Try a simpler save picker with a fixed download button and collapsible PSN profiles. Turn this off to return to the original layout." = "Prueba un selector de partidas más sencillo con un botón de descarga fijo y perfiles de PSN plegables. Desactívalo para volver al diseño original.";
 
-"External save editor" = "Éditeur de sauvegardes externe";
-"Enable Save Garage handoff" = "Activer le transfert vers Save Garage";
-"Save Garage by NotHGM" = "Save Garage par NotHGM";
-"Editor HTTPS address" = "Adresse HTTPS de l’éditeur";
-"Run Save Garage on a trusted computer with secure HTTPS access. Export a decrypted copy, edit it there, then import the edited workspace under Encrypt. No files or credentials are sent automatically." = "Exécutez Save Garage sur un ordinateur de confiance avec un accès HTTPS sécurisé. Exportez une copie déchiffrée, modifiez-la puis importez le dossier modifié dans Chiffrer. Aucun fichier ni identifiant n’est envoyé automatiquement.";
-"Open Save Garage" = "Ouvrir Save Garage";
-"Save Garage setup guide" = "Guide de configuration de Save Garage";
-"Configure an HTTPS editor address in Experimental settings." = "Configurez une adresse HTTPS dans les réglages expérimentaux.";
-"Use only an editor you trust. Editing happens outside GarlicTransfer." = "Utilisez uniquement un éditeur de confiance. La modification se fait hors de GarlicTransfer.";
-"Replace only the corresponding decrypted story file in an exported workspace copy. Keep the original metadata and all other files." = "Remplacez uniquement le fichier de progression déchiffré correspondant dans une copie du dossier exporté. Conservez les métadonnées d’origine et les autres fichiers.";
+"External save editor" = "Editor de partidas externo";
+"Enable Save Garage handoff" = "Activar conexión con Save Garage";
+"Save Garage by NotHGM" = "Save Garage de NotHGM";
+"Editor HTTPS address" = "Dirección HTTPS del editor";
+"Run Save Garage on a trusted computer with secure HTTPS access. Export a decrypted copy, edit it there, then import the edited workspace under Encrypt. No files or credentials are sent automatically." = "Ejecuta Save Garage en un ordenador de confianza con acceso HTTPS seguro. Exporta una copia descifrada, edítala allí e importa el espacio de trabajo editado en Cifrar. No se envían archivos ni credenciales automáticamente.";
+"Open Save Garage" = "Abrir Save Garage";
+"Save Garage setup guide" = "Guía de configuración de Save Garage";
+"Configure an HTTPS editor address in Experimental settings." = "Configura una dirección HTTPS del editor en los ajustes experimentales.";
+"Use only an editor you trust. Editing happens outside GarlicTransfer." = "Usa únicamente un editor de confianza. La edición se realiza fuera de GarlicTransfer.";
+"Replace only the corresponding decrypted story file in an exported workspace copy. Keep the original metadata and all other files." = "Reemplaza solo el archivo de historia descifrado correspondiente en una copia del espacio exportado. Conserva los metadatos originales y los demás archivos.";
