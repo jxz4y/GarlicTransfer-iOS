@@ -3,6 +3,7 @@ Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)
 This adapter is not an official Save Garage build.
 """
 import os
+import re
 import sys
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -20,8 +21,32 @@ local-open local-reopen local-close drafts outfit-art outfit-art/remove patch
 preview stunt-edits restore outfit-editor/check outfit-editor/import garage/share garage/import
 """.split())
 
+# An additional policy, intersected with the upstream CSP rather than replacing
+# its script hashes or other restrictions. Native WebView restrictions are
+# still required, including for top-level navigation.
+LOCAL_CSP = (
+    "default-src 'self'; connect-src 'self'; "
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; "
+    "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+    "font-src 'self' data:; media-src 'self' blob:; "
+    "worker-src 'self' blob:; frame-src 'none'; object-src 'none'; "
+    "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+)
+
+def request_origin_allowed(headers, port):
+    authority = f'127.0.0.1:{port}'
+    return (headers.get_all('Host', []) == [authority]
+            and headers.get_all('Origin', []) in ([], ['http://' + authority]))
+
 def allowed(method, path):
-    path = urlsplit(path).path
+    try:
+        target = urlsplit(path)
+    except ValueError:
+        return False
+    if (not path.startswith('/') or path.startswith('//')
+            or target.scheme or target.netloc or target.fragment):
+        return False
+    path = target.path
     if not path.startswith('/api/'):
         return method == 'GET'
     name = path[5:]
@@ -32,8 +57,10 @@ def allowed(method, path):
 def serve(root, data, token, port_file):
     root, data = Path(root).resolve(), Path(data).resolve()
     data.mkdir(parents=True, exist_ok=True)
-    if len(token) < 32:
-        raise ValueError('Session token too short')
+    if not re.fullmatch(r'[A-Za-z0-9_-]{32,128}', token):
+        raise ValueError('Invalid editor session token')
+    if 'app' in sys.modules:
+        raise RuntimeError('Editor engine already imported outside this session')
     server = ThreadingHTTPServer(('127.0.0.1', 0), BaseHTTPRequestHandler)
     port = server.server_address[1]
     try:
@@ -43,13 +70,23 @@ def serve(root, data, token, port_file):
                           SAVEGARAGE_NO_BROWSER='1')
         sys.path[:0] = [str(root / p) for p in ('engine', 'engine/workers', 'vendor')]
         import app
+        if app.TOKEN != token or app.PORT != port or app.DATA.resolve() != data:
+            raise RuntimeError('Editor engine session configuration mismatch')
         class EditorHandler(app.H):
+            def end_headers(self):
+                # A second CSP header applies in addition to upstream's policy.
+                self.send_header('Content-Security-Policy', LOCAL_CSP)
+                self.send_header('Referrer-Policy', 'no-referrer')
+                super().end_headers()
+            def permitted(self, method):
+                return (request_origin_allowed(self.headers, port)
+                        and allowed(method, self.path))
             def do_GET(self):
-                if not allowed('GET', self.path):
+                if not self.permitted('GET'):
                     return self._send(403, {'error':'editor_only'})
                 return super().do_GET()
             def do_POST(self):
-                if not allowed('POST', self.path):
+                if not self.permitted('POST'):
                     return self._send(403, {'error':'editor_only'})
                 return super().do_POST()
         server.RequestHandlerClass = EditorHandler
