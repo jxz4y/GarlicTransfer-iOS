@@ -121,7 +121,11 @@ struct Item: Codable, QueueSubmissionEntry {
                 guard !Task.isCancelled,self.accountRefreshID==id,self.workerOrigin==origin,self.credentials?.worker_key==key else{return}
                 self.garlicSavesAccount=nil
                 self.accountStatusChecked=Date();self.accountStatusUnavailable=true
-                if GarlicSavesAuthorizationState.isRejection(error) {self.handleConfirmedRevocation()}
+                if GarlicSavesAuthorizationState.isRejection(error) {
+                    self.handleConfirmedRevocation()
+                } else if (error as? URLError)?.code == .timedOut {
+                    self.recordLog("Authorization","Account verification timed out.")
+                }
             }
         }
         accountRefreshTask=task
@@ -152,6 +156,7 @@ struct Item: Codable, QueueSubmissionEntry {
         let first = !accountStatusRejected
         accountStatusRejected=true
         guard first || revocationCleanupPending else{return}
+        if first {recordLog("Authorization","Account verification rejected.")}
         revocationCleanupPending=true
         UserDefaults.standard.set(true,forKey:"garlicRevocationCleanupPending")
         if runningOperation != nil && !useLocalWorker {task?.cancel()}
@@ -239,7 +244,7 @@ struct Item: Codable, QueueSubmissionEntry {
         if volunteerLogStorageError {volunteerLogs=previous}
     }
     var volunteerLogReport:String {
-        "GarlicTransfer iOS "+AppBuild.display+"\n"+volunteerLogs.map{$0.localizedText(language:uiLanguage)}.joined(separator:"\n")
+        "GarlicTransfer iOS "+AppBuild.display+"\n"+volunteerLogs.map(\.text).joined(separator:"\n")
     }
     var volunteerMayBeRunning:Bool {volunteerReceipt != nil}
     private var volunteerTransferConflict:Bool {
@@ -961,11 +966,11 @@ struct Item: Codable, QueueSubmissionEntry {
         uploadStatus="Ready to start a prepared transfer."
     }
     var uploadHistoryReport:String {
-        "GarlicTransfer iOS \(AppBuild.display) | \(UIDevice.current.userInterfaceIdiom == .pad ? "iPadOS" : "iOS") \(UIDevice.current.systemVersion)\n"+uploadHistory.map{$0.localizedText(language:uiLanguage)}.joined(separator:"\n")
+        "GarlicTransfer iOS \(AppBuild.display) | \(UIDevice.current.userInterfaceIdiom == .pad ? "iPadOS" : "iOS") \(UIDevice.current.systemVersion)\n"+uploadHistory.map(\.text).joined(separator:"\n")
     }
     var uploadReport:String {
         let version=AppBuild.display
-        return "GarlicTransfers IOS \(version) | \(UIDevice.current.userInterfaceIdiom == .pad ? "iPadOS" : "iOS") \(UIDevice.current.systemVersion)\n"+uploadLogs.map{$0.localizedText(language:uiLanguage)}.joined(separator:"\n")
+        return "GarlicTransfers IOS \(version) | \(UIDevice.current.userInterfaceIdiom == .pad ? "iPadOS" : "iOS") \(UIDevice.current.systemVersion)\n"+uploadLogs.map(\.text).joined(separator:"\n")
     }
     func noteUploadConsoleError(_ value:String) {
         let code=String(value.trimmingCharacters(in:.whitespacesAndNewlines).prefix(100))
@@ -1662,7 +1667,7 @@ struct Item: Codable, QueueSubmissionEntry {
     }
     var reportText:String {
         let version=AppBuild.display
-        return "GarlicTransfer iOS \(version) | \(UIDevice.current.userInterfaceIdiom == .pad ? "iPadOS" : "iOS") \(UIDevice.current.systemVersion)\n"+logs.map{$0.localizedText(language:uiLanguage)}.joined(separator:"\n")
+        return "GarlicTransfer iOS \(version) | \(UIDevice.current.userInterfaceIdiom == .pad ? "iPadOS" : "iOS") \(UIDevice.current.systemVersion)\n"+logs.map(\.text).joined(separator:"\n")
     }
     func currentBatch(_ op:GarlicCore.Operation)->[Item] {
         let matching=items.filter{$0.operation==op && $0.phase != QueueRecovery.savedInputPhase && $0.directUploadImport != true}

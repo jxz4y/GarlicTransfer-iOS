@@ -1,0 +1,29 @@
+name: Diagnostic catalog and Discord bot
+on:
+  push:
+    branches: [developer]
+    paths:
+      - 'App/Resources/DiagnosticCatalog.json'
+      - 'App/DiagnosticCatalog.swift'
+      - 'SupportBot/**'
+      - '.github/workflows/diagnostics.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    if: github.ref == 'refs/heads/developer'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s SupportBot -p 'test_*.py'
+      - run: python3 -m py_compile SupportBot/bot.py SupportBot/diagnostics.py
+      - name: Validate slash command registration without connecting
+        run: |
+          python3 -m venv "$RUNNER_TEMP/diagnostic-venv"
+          "$RUNNER_TEMP/diagnostic-venv/bin/pip" install -r SupportBot/requirements.txt
+          cd SupportBot
+          "$RUNNER_TEMP/diagnostic-venv/bin/python" -c 'from bot import create_bot; b=create_bot(123456789012345678); assert {c.name for c in b.tree.get_commands()} == {"error","diagnose","report","build","status","knownissues"}'

@@ -101,11 +101,12 @@ struct ReportLine: Codable, Identifiable {
     let category:String
     let message:String
     var hostedJobFingerprint:String?=nil
-    var text:String {"\(date.ISO8601Format()) [\(category)] \(message)"}
+    private var diagnosticPrefix:String {DiagnosticCatalog.prefix(for:message)}
+    var text:String {"\(date.ISO8601Format()) [\(category)] \(diagnosticPrefix)\(message)"}
     func localizedText(language:String)->String {
         let category=AppLocalization.translatedMessage(self.category,language:language)
         let message=AppLocalization.translatedMessage(self.message,language:language)
-        return "\(date.ISO8601Format()) [\(category)] \(message)"
+        return "\(date.ISO8601Format()) [\(category)] \(diagnosticPrefix)\(message)"
     }
     static func redact(_ input:String)->String {
         var value=String(input.prefix(1000))

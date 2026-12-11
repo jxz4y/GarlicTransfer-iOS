@@ -1,0 +1,158 @@
+{
+  "schema": 1,
+  "entries": [
+    {
+      "code": "GT-AUTH-001",
+      "severity": "ERROR",
+      "title": "Authorization revoked",
+      "meaning": "The account endpoint rejected the current installation or an installation mismatch was confirmed.",
+      "recovery": "Reauthorize the same account in Settings → Oracle. Review any accepted jobs before retrying.",
+      "match": [
+        "Authorization revoked. Queue cleared. Saves kept.",
+        "GarlicSaves authorization is no longer valid.",
+        "Installation authorization no longer matches.",
+        "Account verification rejected."
+      ]
+    },
+    {
+      "code": "GT-AUTH-002",
+      "severity": "WARNING",
+      "title": "Account verification timed out",
+      "meaning": "The read-only account verification did not finish. This does not establish revocation.",
+      "recovery": "Check connectivity and retry verification. Do not delete pairing or credentials.",
+      "match": [
+        "Account verification timed out."
+      ]
+    },
+    {
+      "code": "GT-AUTH-003",
+      "severity": "WARNING",
+      "title": "Device authorization request timed out",
+      "meaning": "The request for a new approval code did not finish.",
+      "recovery": "Check the connection before requesting another code. Do not reuse an expired approval code.",
+      "match": [
+        "Authorization request timed out."
+      ]
+    },
+    {
+      "code": "GT-JB-001",
+      "severity": "WARNING",
+      "title": "JB connection not verified",
+      "meaning": "The readiness check did not verify a compatible local worker.",
+      "recovery": "Run all JB diagnostics. Check the selected PS5, Local Network permission and listener state.",
+      "match": [
+        "Helper readiness check failed before sending a save.",
+        "No compatible worker or listener verified."
+      ]
+    },
+    {
+      "code": "GT-JB-003",
+      "severity": "ERROR",
+      "title": "Local helper did not answer",
+      "meaning": "The helper was sent but a compatible worker did not answer.",
+      "recovery": "Check the console payload log and run all JB diagnostics. Do not repeatedly deploy a payload without checking its state.",
+      "match": [
+        "Helper was sent, but no compatible worker answered."
+      ]
+    },
+    {
+      "code": "GT-JB-004",
+      "severity": "ERROR",
+      "title": "Local helper integrity check failed",
+      "meaning": "The bundled helper did not match the expected integrity data.",
+      "recovery": "Use a trusted build and report the version. Do not bypass the integrity check.",
+      "match": [
+        "Local helper checksum mismatch.",
+        "Experimental helper integrity check failed."
+      ]
+    },
+    {
+      "code": "GT-JB-005",
+      "severity": "ERROR",
+      "title": "Local save processing failed",
+      "meaning": "The local worker reported a processing failure. The cause depends on the worker response.",
+      "recovery": "Share the sanitized local diagnostics and console helper log. Check the original input before retrying.",
+      "match": [
+        "Local save processing failed:",
+        "Native PS5 CoW finalization failed."
+      ]
+    },
+    {
+      "code": "GT-PAIR-001",
+      "severity": "ERROR",
+      "title": "Pairing request timed out",
+      "meaning": "Pairing did not complete within the expected time. An accepted key job may still exist.",
+      "recovery": "Check the GarlicSaves dashboard and respect the reconnect cooldown before retrying. Keep existing pairing.",
+      "match": [
+        "Pairing request timed out.",
+        "PS5 closed the connection while waiting for GarlicSaves session keys."
+      ]
+    },
+    {
+      "code": "GT-PAIR-002",
+      "severity": "ERROR",
+      "title": "Pairing derivation failed",
+      "meaning": "The key derivation stage returned a failure.",
+      "recovery": "Check the selected transfer Oracle and review the sanitized pairing log before reconnecting.",
+      "match": [
+        "Pairing key derivation failed.",
+        "Local transfer key derivation failed at"
+      ]
+    },
+    {
+      "code": "GT-QUEUE-001",
+      "severity": "WARNING",
+      "title": "Hosted queue or Oracle unavailable",
+      "meaning": "The account, queue or job endpoint could not be checked.",
+      "recovery": "Check server availability. Keep queued saves and accepted jobs. Do not repeat an ambiguous submission.",
+      "match": [
+        "GarlicSaves account and queue checks unavailable.",
+        "GarlicSaves job endpoint is unavailable."
+      ]
+    },
+    {
+      "code": "GT-QUEUE-002",
+      "severity": "WARNING",
+      "title": "Accepted job unavailable",
+      "meaning": "An accepted job could not be found or accessed. This is not a confirmed terminal failure.",
+      "recovery": "Review the original installation and server dashboard. Use explicit recovery only after verifying job state.",
+      "match": [
+        "Accepted job unavailable.",
+        "Job unavailable · review required"
+      ]
+    },
+    {
+      "code": "GT-ENC-001",
+      "severity": "ERROR",
+      "title": "Encryption batch failed",
+      "meaning": "The server reported a confirmed encryption batch failure.",
+      "recovery": "Review the worker error. Use the existing individual retry option only for confirmed failures.",
+      "match": [
+        "The server confirmed that the encryption batch failed."
+      ]
+    },
+    {
+      "code": "GT-UPLOAD-001",
+      "severity": "ERROR",
+      "title": "Upload connection timed out",
+      "meaning": "The PS5 upload discovery or session did not complete in time.",
+      "recovery": "Check the console and its transfer screen. Verify console saves before retrying a possibly started transfer.",
+      "match": [
+        "Timed out waiting for the selected PS5 upload connection",
+        "Upload discovery timed out",
+        "Upload data session timed out",
+        "Timed out waiting for the PS5 to request save images."
+      ]
+    },
+    {
+      "code": "GT-VOL-001",
+      "severity": "ERROR",
+      "title": "Volunteer payload verification failed",
+      "meaning": "The official worker release or payload failed an integrity check.",
+      "recovery": "Check the official release metadata and report the build. Never bypass verification.",
+      "match": [
+        "Official worker integrity check failed."
+      ]
+    }
+  ]
+}
