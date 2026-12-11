@@ -1,0 +1,10 @@
+# Experimental full Save Garage integration
+
+Developer-only compatibility gate. This does not bundle or launch Save Garage on iOS yet.
+
+Pinned upstream: https://github.com/NotHGM/save-garage/tree/381f458fe8096cbaddc3eef4947fb0f0f3eeedd1 (1.57.0).
+The native Python route is preferred over WebAssembly for the full HTTP service, threads, sockets and native dependencies. Upstream already supports process-free execution. The gate tests the upstream mobile mode, character appearance and money editing, then checks the iOS arm64 Python framework and a minimal linked embedding executable. Host tests and linking do not establish phone runtime compatibility.
+
+Next integration requirements: package Python standard-library extensions and compatible crypto dependencies, isolate loopback service with a random session token, restrict native transfer and updater entry points, preserve source saves and use explicit file handoff, retain upstream experimental warnings, and satisfy upstream NOTICE and third-party licenses before bundling any upstream code or assets. No official collaboration or mobile binary is assumed.
+
+Keep the current external handoff separate until an on-device editor is proven. Do not include the experimental runtime in public builds before device testing and license review.
