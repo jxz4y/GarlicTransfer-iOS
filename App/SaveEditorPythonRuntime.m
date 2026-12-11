@@ -75,3 +75,47 @@ BOOL GarlicEditorPythonInitialize(NSError **error) {
     return RuntimeFailure(error, @"Python runtime is not included in this build");
 #endif
 }
+
+BOOL GarlicEditorPythonAvailable(void) {
+#if GARLIC_PYTHON_RUNTIME
+    return YES;
+#else
+    return NO;
+#endif
+}
+
+// Fixed diagnostic code, no file paths, credentials, network or save data.
+NSInteger GarlicEditorPythonSelfTest(void) {
+#if GARLIC_PYTHON_RUNTIME
+    if (!GarlicEditorPythonInitialize(NULL)) return 2;
+    PyGILState_STATE gil = PyGILState_Ensure();
+    PyObject *scope = PyDict_New();
+    PyObject *result = NULL;
+    if (scope && PyDict_SetItemString(scope, "__builtins__", PyEval_GetBuiltins()) == 0) {
+        result = PyRun_String(
+            "import sys, ssl, hashlib, socket, sqlite3, zlib, bz2, lzma, ctypes\n"
+            "assert sys.version_info[:2] == (3, 13)\n"
+            "data = b'GarlicTransfer runtime check'\n"
+            "assert zlib.decompress(zlib.compress(data)) == data\n"
+            "assert bz2.decompress(bz2.compress(data)) == data\n"
+            "assert lzma.decompress(lzma.compress(data)) == data\n"
+            "assert hashlib.sha256(b'abc').hexdigest() == "
+            "'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'\n"
+            "ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)\n"
+            "with socket.socket(socket.AF_INET, socket.SOCK_STREAM): pass\n"
+            "db = sqlite3.connect(':memory:')\n"
+            "try: assert db.execute('select 42').fetchone() == (42,)\n"
+            "finally: db.close()\n"
+            "assert ctypes.sizeof(ctypes.c_void_p) == 8\n",
+            Py_file_input, scope, scope);
+    }
+    NSInteger code = result ? 0 : 3;
+    Py_XDECREF(result);
+    Py_XDECREF(scope);
+    PyErr_Clear(); // Do not print Python exceptions with app-container paths.
+    PyGILState_Release(gil);
+    return code;
+#else
+    return 1;
+#endif
+}

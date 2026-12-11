@@ -4,6 +4,8 @@ on:
     branches: [developer]
     paths:
       - 'Scripts/SaveGarageMobileProbe.py'
+      - 'Scripts/SaveGarageOfflineProbe.py'
+      - 'App/SaveEditorPythonRuntime.*'
       - 'Scripts/SaveGarageEditorOnly.py'
       - 'Scripts/test_SaveGarageEditorOnly.py'
       - '.github/workflows/save-garage-mobile.yml'
@@ -13,7 +15,7 @@ permissions:
 jobs:
   upstream-editor:
     if: github.ref == 'refs/heads/developer'
-    runs-on: macos-15-intel
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
@@ -29,14 +31,13 @@ jobs:
       - name: Verify local editor API boundary
         run: python3 -m unittest discover -s Scripts -p 'test_SaveGarageEditorOnly.py'
       - name: Select Python 3.13
-        run: |
-          set -euo pipefail
-          if ! command -v python3.13 >/dev/null; then brew install python@3.13; fi
-          command -v python3.13
+        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.13'
       - name: Run upstream editor and mobile compatibility tests (excluding PS5 pairing)
         run: |
           set -euo pipefail
-          python3.13 -m venv "$RUNNER_TEMP/sg-venv"
+          python -m venv "$RUNNER_TEMP/sg-venv"
           source "$RUNNER_TEMP/sg-venv/bin/activate"
           cd "$RUNNER_TEMP/save-garage"
           python -m pip install -r requirements.txt pytest
@@ -45,8 +46,18 @@ jobs:
         if: always()
         run: |
           "$RUNNER_TEMP/sg-venv/bin/python" Scripts/SaveGarageMobileProbe.py "$RUNNER_TEMP/save-garage"
+      - name: Test authenticated offline editor adapter
+        run: |
+          "$RUNNER_TEMP/sg-venv/bin/python" Scripts/SaveGarageOfflineProbe.py "$RUNNER_TEMP/save-garage"
+  device-embedding:
+    if: github.ref == 'refs/heads/developer'
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
       - name: Verify pinned iOS Python framework and compile embedding probe
-        if: always()
         run: |
           set -euo pipefail
           curl -fL --retry 2 --max-time 180 https://github.com/beeware/Python-Apple-support/releases/download/3.13-b19/Python-3.13-iOS-support.b19.tar.gz -o "$RUNNER_TEMP/python-ios.tar.gz"

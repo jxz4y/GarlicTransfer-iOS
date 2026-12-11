@@ -1,4 +1,7 @@
 import unittest
+import subprocess
+import sys
+from pathlib import Path
 from email.message import Message
 from SaveGarageEditorOnly import allowed, request_origin_allowed, LOCAL_CSP
 
@@ -51,3 +54,37 @@ class EditorBoundaryTests(unittest.TestCase):
         self.assertIn("object-src 'none'", LOCAL_CSP)
         self.assertNotIn("https:", LOCAL_CSP)
         self.assertNotIn("http:", LOCAL_CSP)
+
+    def test_ambiguous_static_and_api_paths_are_denied(self):
+        for target in ('/api', '/api%2fquit', '/api/../api/state',
+                       '/api//state', '/api/sta\x09te', '/api\\quit', '/ui/../index.html'):
+            self.assertFalse(allowed('GET', target), target)
+
+    def test_offline_guard_in_disposable_interpreter(self):
+        # Hooks cannot be removed. Never install this in the test runner.
+        script = """
+import os, socket, subprocess
+from SaveGarageEditorOnly import install_offline_guard
+with socket.socket() as listener:
+    listener.bind(('127.0.0.1', 0))
+    listener.listen()
+    install_offline_guard()
+    actions = [
+        lambda: socket.getaddrinfo('example.invalid', 443),
+        lambda: socket.socket().connect(('127.0.0.1', 1)),
+        lambda: socket.socket().bind(('0.0.0.0', 0)),
+        lambda: socket.socket(socket.AF_INET, socket.SOCK_DGRAM).sendto(b'x', ('127.0.0.1', 1)),
+        lambda: subprocess.Popen(['not-a-real-command']),
+        lambda: os.system('exit 0'),
+        lambda: os._exit(9),
+    ]
+    for action in actions:
+        try:
+            action()
+        except PermissionError:
+            pass
+        else:
+            raise AssertionError('Operation was not blocked')
+"""
+        subprocess.run([sys.executable, '-c', script],
+                       cwd=Path(__file__).resolve().parent, check=True, timeout=10)

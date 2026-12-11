@@ -38,7 +38,31 @@ def request_origin_allowed(headers, port):
     return (headers.get_all('Host', []) == [authority]
             and headers.get_all('Origin', []) in ([], ['http://' + authority]))
 
+# CPython audit hooks cover ordinary Python networking and process APIs.
+# This is defense in depth, not an OS sandbox or protection against arbitrary
+# native code. The embedded engine and every extension must still be reviewed.
+BLOCKED_EVENTS = frozenset((
+    'socket.connect', 'socket.sendto', 'socket.sendmsg', 'socket.bind',
+    'socket.getaddrinfo', 'socket.gethostbyname', 'socket.gethostbyaddr',
+    'socket.getnameinfo', 'subprocess.Popen', 'os.system', 'os.exec',
+    'os.posix_spawn', 'os.fork', 'os.forkpty', 'os.kill', 'os.killpg',
+    'os.startfile', 'os.startfile/2', 'pty.spawn',
+))
+
+def reject_host_exit(*args, **kwargs):
+    raise PermissionError('Editor cannot terminate the host')
+
+def install_offline_guard():
+    def audit(event, args):
+        if event in BLOCKED_EVENTS:
+            raise PermissionError('Editor network or process operation denied')
+    sys.addaudithook(audit)
+    # os._exit does not emit an audit event. Never let the editor call it.
+    os._exit = reject_host_exit
+
 def allowed(method, path):
+    if not isinstance(path, str) or any(ord(c) < 32 or ord(c) == 127 for c in path):
+        return False
     try:
         target = urlsplit(path)
     except ValueError:
@@ -47,6 +71,10 @@ def allowed(method, path):
             or target.scheme or target.netloc or target.fragment):
         return False
     path = target.path
+    if '\\' in path or '%' in path or '//' in path or any(p in ('.', '..') for p in path.split('/')):
+        return False
+    if path == '/api':
+        return False
     if not path.startswith('/api/'):
         return method == 'GET'
     name = path[5:]
@@ -64,14 +92,20 @@ def serve(root, data, token, port_file):
     server = ThreadingHTTPServer(('127.0.0.1', 0), BaseHTTPRequestHandler)
     port = server.server_address[1]
     try:
+        for key in tuple(os.environ):
+            if key.startswith(('SAVEGARAGE_', 'DT_')):
+                del os.environ[key]
         os.environ.update(SAVEGARAGE_DATA=str(data), SAVEGARAGE_HOST='127.0.0.1',
                           SAVEGARAGE_ALLOW='127.0.0.0/8', SAVEGARAGE_PORT=str(port),
                           SAVEGARAGE_TOKEN=token, SAVEGARAGE_HTTP='python',
-                          SAVEGARAGE_NO_BROWSER='1')
+                          SAVEGARAGE_NO_BROWSER='1', SAVEGARAGE_NETIFS='1')
+        install_offline_guard()
         sys.path[:0] = [str(root / p) for p in ('engine', 'engine/workers', 'vendor')]
         import app
         if app.TOKEN != token or app.PORT != port or app.DATA.resolve() != data:
             raise RuntimeError('Editor engine session configuration mismatch')
+        if app.G.key or app.ACCOUNT.get('signin'):
+            raise RuntimeError('Editor data must not contain hosted credentials')
         class EditorHandler(app.H):
             def end_headers(self):
                 # A second CSP header applies in addition to upstream's policy.

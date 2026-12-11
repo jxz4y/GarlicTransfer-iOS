@@ -1670,3 +1670,10 @@
 "Save Editor" = "Editor de saves";
 "Enable local save editor" = "Ativar editor local";
 "The local editor runtime is not included in this build." = "Esta versão não inclui o motor do editor local.";
+
+"Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)" = "Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)";
+"Test embedded Python" = "Testar Python integrado";
+"Runs a local runtime diagnostic without opening the editor or any save." = "Executa um diagnóstico local sem abrir o editor nem nenhum save.";
+"Python runtime and extension checks passed." = "As verificações do Python e de suas extensões foram concluídas com sucesso.";
+"Python initialization failed. Restart the app before testing again." = "Falha ao iniciar o Python. Reinicie o aplicativo antes de testar novamente.";
+"Python extension checks failed." = "Falha nas verificações das extensões do Python.";

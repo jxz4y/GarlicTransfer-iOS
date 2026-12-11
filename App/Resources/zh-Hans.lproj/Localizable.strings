@@ -1670,3 +1670,10 @@
 "Save Editor" = "存档编辑器";
 "Enable local save editor" = "启用本地存档编辑器";
 "The local editor runtime is not included in this build." = "此版本未包含本地编辑器运行环境。";
+
+"Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)" = "Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)";
+"Test embedded Python" = "测试嵌入式 Python";
+"Runs a local runtime diagnostic without opening the editor or any save." = "运行本地运行时诊断，不打开编辑器或任何存档。";
+"Python runtime and extension checks passed." = "Python 运行时及扩展检查通过。";
+"Python initialization failed. Restart the app before testing again." = "Python 初始化失败。请重启应用后再试。";
+"Python extension checks failed." = "Python 扩展检查失败。";
