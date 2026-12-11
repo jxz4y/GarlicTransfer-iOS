@@ -3,8 +3,8 @@ import CoreGraphics
 import ImageIO
 import UniformTypeIdentifiers
 
-// Preserve the original artwork as an alternate and use the uploaded Angel
-// Garlic artwork as the primary icon. iOS applies its own icon mask.
+// Christmas artwork is the primary icon. Preserve Angel, Classic and
+// Enhanced Garlic as alternates. iOS applies its own icon mask.
 func render(_ source: String, to output: String, size: Int) {
     let input = URL(fileURLWithPath: source)
     let destination = URL(fileURLWithPath: output)
@@ -37,7 +37,9 @@ func render(_ source: String, to output: String, size: Int) {
 }
 
 let assets = "App/Assets.xcassets/"
-render("Branding/AngelGarlic.webp", to: assets + "AppIcon.appiconset/AppIcon.png", size: 1024)
+render("Branding/ChristmasGarlic.png", to: assets + "AppIcon.appiconset/AppIcon.png", size: 1024)
+render("Branding/AngelGarlic.webp", to: assets + "AngelIcon.appiconset/AngelIcon.png", size: 1024)
+render("Branding/ChristmasGarlic.png", to: assets + "ChristmasIconPreview.imageset/Preview.png", size: 144)
 render("Branding/WindowsIcon.png", to: assets + "ClassicIcon.appiconset/ClassicIcon.png", size: 1024)
 render("Branding/AngelGarlic.webp", to: assets + "AngelIconPreview.imageset/Preview.png", size: 144)
 render("Branding/WindowsIcon.png", to: assets + "ClassicIconPreview.imageset/Preview.png", size: 144)
@@ -46,7 +48,8 @@ render("Branding/EnhancedGarlic.webp", to: assets + "EnhancedIconPreview.imagese
 
 // Explicit loose Home Screen files are retained alongside the asset catalogue
 // for alternate-icon resolution after third-party IPA signing.
-for (prefix, source) in [("GarlicAngel", "Branding/AngelGarlic.webp"),
+for (prefix, source) in [("GarlicChristmas", "Branding/ChristmasGarlic.png"),
+                         ("GarlicAngel", "Branding/AngelGarlic.webp"),
                          ("GarlicClassic", "Branding/WindowsIcon.png"),
                          ("GarlicEnhanced", "Branding/EnhancedGarlic.webp")] {
     for (suffix, size) in [("60@2x", 120), ("60@3x", 180),

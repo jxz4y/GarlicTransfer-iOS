@@ -1645,3 +1645,5 @@
 // Custom server authorization errors
 "The selected server returned HTTP 404 for /api/v1/device/code. Ask its administrator whether device authorization is supported." = "所选服务器的 /api/v1/device/code 返回 HTTP 404。请询问管理员是否支持设备授权。";
 "The selected server returned HTTP 404 for /api/v1/device/token. Request a new code or contact its administrator." = "所选服务器的 /api/v1/device/token 返回 HTTP 404。请申请新代码或联系管理员。";
+
+"Christmas" = "圣诞节";

@@ -1645,3 +1645,5 @@
 // Custom server authorization errors
 "The selected server returned HTTP 404 for /api/v1/device/code. Ask its administrator whether device authorization is supported." = "The selected server returned HTTP 404 for /api/v1/device/code. Ask its administrator whether device authorization is supported.";
 "The selected server returned HTTP 404 for /api/v1/device/token. Request a new code or contact its administrator." = "The selected server returned HTTP 404 for /api/v1/device/token. Request a new code or contact its administrator.";
+
+"Christmas" = "Christmas";
