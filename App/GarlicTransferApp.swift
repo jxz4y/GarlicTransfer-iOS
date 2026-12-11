@@ -4907,7 +4907,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
     }
     @ViewBuilder private var supportSettingsCard:some View {
         if !model.officialHostedQueue {
-            Link("GarlicSaves dashboard",destination:OnlineNetworkSettings.defaultOrigin.appendingPathComponent("dashboard"))
+            supportOfferCard
         } else if let preview=updates.supporterPreviewMembership {
             SupporterMembershipCard(membership:preview,accent:accent,dashboard:model.workerDashboard,preview:true)
         } else if model.garlicSavesAuthorizationState == .missing || model.garlicSavesAuthorizationState == .rejected {
@@ -4966,7 +4966,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     .frame(maxWidth:.infinity).frame(minHeight:32)
             }.buttonStyle(.borderedProminent).tint(buttonColor).controlSize(.small).buttonBorderShape(.roundedRectangle(radius:10))
             Text("Check GarlicSaves for current pricing, renewal and refund terms.").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
-            Link("Already a supporter? View your GarlicSaves dashboard",destination:model.workerDashboard)
+            Link("Already a supporter? View your GarlicSaves dashboard",destination:OnlineNetworkSettings.defaultOrigin.appendingPathComponent("dashboard"))
                 .garlicFont(.caption).multilineTextAlignment(.center)
         }.frame(maxWidth:.infinity).padding(.vertical,9)
     }
