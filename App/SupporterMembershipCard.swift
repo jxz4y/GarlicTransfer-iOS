@@ -20,7 +20,7 @@ struct SupporterMembershipCard:View {
         return "Current access ends"
     }
     var body:some View {
-        VStack(spacing:10) {
+        VStack(spacing:13) {
             Image(systemName:"heart.fill").font(.system(size:34,weight:.semibold)).foregroundStyle(accent).accessibilityHidden(true)
             Text("Thank you for supporting GarlicSaves!").garlicFont(.headline,weight:.bold).multilineTextAlignment(.center).fixedSize(horizontal:false,vertical:true)
             if preview {
@@ -35,12 +35,13 @@ struct SupporterMembershipCard:View {
             if let days=membership.daysRemaining(at:now) {
                 Group { if days==0 {Text("0 days")} else if days==1 {Text("\(days) day")} else {Text("\(days) days")} }
                     .font(.system(size:34,weight:.bold,design:.rounded)).monospacedDigit()
+                    .padding(.top,3)
                 Text(LocalizedStringKey(isExpired ? "Access has ended" : "Remaining in current period")).garlicFont(.caption).foregroundStyle(.secondary)
                 if let fraction=membership.remainingFraction(at:now) {
                     ProgressView(value:fraction).tint(accent).accessibilityLabel("Current membership time remaining")
                 }
             }
-            Divider()
+            Divider().padding(.vertical,2)
             if let date=membership.expiresAt {
                 LabeledContent(LocalizedStringKey(dateLabel)){Text(date,format:.dateTime.month(.abbreviated).day().year()).font(.subheadline.monospacedDigit())}
             }
@@ -59,9 +60,9 @@ struct SupporterMembershipCard:View {
                 Text(LocalizedStringKey(renewalNote)).garlicFont(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal:false,vertical:true)
             }.frame(maxWidth:.infinity,alignment:.leading)
-                .padding(10).background(accent.opacity(0.08),in:RoundedRectangle(cornerRadius:10))
-            Divider()
-            VStack(alignment:.leading,spacing:10) {
+                .padding(12).background(accent.opacity(0.08),in:RoundedRectangle(cornerRadius:10))
+            Divider().padding(.vertical,2)
+            VStack(alignment:.leading,spacing:12) {
                 Text(LocalizedStringKey(isExpired ? "Supporter benefits" : "Your priority benefits")).garlicFont(.subheadline,weight:.semibold)
                 benefit("Priority queue",symbol:"bolt.fill")
                 benefit("Faster decryption & encryption",symbol:"timer")
@@ -75,7 +76,7 @@ struct SupporterMembershipCard:View {
             Link(destination:dashboard) {
                 Label("GarlicSaves dashboard",systemImage:"arrow.up.right").garlicFont(.subheadline,weight:.medium).frame(maxWidth:.infinity)
             }.buttonStyle(.bordered).tint(palette.button ?? accent).buttonBorderShape(.roundedRectangle(radius:10))
-        }.frame(maxWidth:.infinity).padding(.vertical,9)
+        }.frame(maxWidth:.infinity).padding(.vertical,12)
     }
     private var renewalNote:String {
         if isExpired{return "Renew your support on GarlicSaves if you wish to continue priority access."}

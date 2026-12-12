@@ -6,6 +6,9 @@ Payload/
 .DS_Store
 
 App/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+App/Assets.xcassets/AngelIcon.appiconset/AngelIcon.png
+App/Assets.xcassets/ChristmasIconPreview.imageset/Preview.png
+App/Resources/GarlicChristmas*.png
 App/Assets.xcassets/ClassicIcon.appiconset/ClassicIcon.png
 App/Assets.xcassets/AngelIconPreview.imageset/Preview.png
 App/Assets.xcassets/ClassicIconPreview.imageset/Preview.png

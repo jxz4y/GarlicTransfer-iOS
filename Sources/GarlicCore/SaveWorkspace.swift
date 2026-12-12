@@ -76,13 +76,26 @@ public enum SaveWorkspace {
     public static func archiveSelected(_ workspaces:[(id:UUID,url:URL)],to destination:URL,limit:Int=WorkerClient.maxInput)throws {
         guard !workspaces.isEmpty,Set(workspaces.map(\.id)).count==workspaces.count else{throw WorkerError.invalid("Invalid workspace selection")}
         var entries:[(name:String,url:URL)]=[]
+        var used=Set<String>()
         for workspace in workspaces {
             try Task.checkCancellation()
             let found=try roots(workspace.url)
             guard found.count==1,let root=found.first else{throw WorkerError.invalid("Expected one complete save per selected workspace")}
-            // UUID prefixes prevent duplicate slot names from different users.
+            let metadata=root.appendingPathComponent("chives.json")
+            let size=try metadata.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? 0
+            let geometry=size>0 && size<=1024*1024 ? try? JSONDecoder().decode(EncryptionGeometry.self,from:Data(contentsOf:metadata)) : nil
+            let original=geometry?.encrypted_name ?? workspace.url.lastPathComponent
+            let stripped=original.hasPrefix("sdimg_") ? String(original.dropFirst(6)) : original
+            let forbidden=CharacterSet(charactersIn:"/\\:*?\"<>|").union(.controlCharacters)
+            let cleaned=String(stripped.components(separatedBy:forbidden).joined(separator:"_").trimmingCharacters(in:CharacterSet(charactersIn:" .")).prefix(72))
+            let base=cleaned.isEmpty ? "Save" : cleaned
+            var name=base,index=2
+            while !used.insert(name.lowercased()).inserted {
+                name=base+" ("+String(index)+")"
+                index+=1
+            }
             for file in try files(root,limit:limit) {
-                entries.append((name:workspace.id.uuidString+"/"+(try path(file,under:root)),url:file))
+                entries.append((name:name+"/"+(try path(file,under:root)),url:file))
                 guard entries.count<10000 else{throw WorkerError.invalid("Workspace has too many entries")}
             }
         }

@@ -847,7 +847,7 @@
 "Save server key" = "Enregistrer la clé du serveur";
 "Cancel editing" = "Annuler la modification";
 "Edit server key" = "Modifier la clé du serveur";
-"Finish queued jobs before switching servers or keys." = "Terminez les tâches en attente avant de changer de serveur ou de clé.";
+"Finish active work or resolve unfinished submitted jobs before switching servers or keys." = "Terminez les opérations en cours ou résolvez les tâches envoyées non terminées avant de changer de serveur ou de clé.";
 "Refresh" = "Actualiser";
 "Retry" = "Réessayer";
 "Check your connection and try again." = "Vérifiez votre connexion et réessayez.";
@@ -1497,7 +1497,7 @@
 
 "Free queue count unavailable" = "Nombre de tâches gratuites indisponible";
 
-"Free queue is full (250 jobs). Wait until the queue drops below 250 or use Priority. Your saves are kept." = "La file gratuite est pleine (250 tâches). Attendez qu’elle passe sous 250 ou utilisez Priority. Vos sauvegardes sont conservées.";
+"Free queue is full (500 jobs). Wait until the queue drops below 500 or use Priority. Your saves are kept." = "La file gratuite est pleine (500 tâches). Attendez qu’elle passe sous 500 ou utilisez Priority. Vos sauvegardes sont conservées.";
 
 "Checking queue…" = "Vérification de la file…";
 
@@ -1593,3 +1593,79 @@
 "This requests a public release only if every server-side gate passes." = "Cela demande une publication publique uniquement si tous les contrôles côté serveur sont satisfaits.";
 "Developer" = "Développeur";
 "Checking developer builds…" = "Vérification des builds de développement…";
+
+"Personal Jailbreak Helper - Experimental" = "Assistant de jailbreak personnel - Expérimental";
+
+"Personal Jailbreak Helper" = "Assistant de jailbreak personnel";
+
+"Personal Jailbreak Helper selected" = "Assistant de jailbreak personnel sélectionné";
+"Local worker diagnostics" = "Diagnostic du worker local";
+
+// Hosted server and Oracle settings
+"Hosted server" = "Serveur hébergé";
+"Server settings" = "Réglages du serveur";
+"Reauthorize GarlicSaves" = "Réautoriser GarlicSaves";
+"Reauthorize server" = "Réautoriser le serveur";
+"Server dashboard" = "Tableau de bord du serveur";
+"Not configured" = "Non configuré";
+"Select your jailbroken PS5 and start the local helper before enabling local processing." = "Sélectionnez votre PS5 jailbreakée et démarrez l’assistant local avant d’activer le traitement local.";
+"Decrypt, encrypt and resign using your JB PS5. When off, saves use the selected hosted server." = "Déchiffrez, chiffrez et resignez avec votre PS5 jailbreakée. Si cette option est désactivée, les sauvegardes utilisent le serveur sélectionné.";
+"Use your JB PS5 for pairing and transfer keys. When off, transfers use the selected hosted server." = "Utilisez votre PS5 jailbreakée pour les clés de jumelage et de transfert. Si cette option est désactivée, les transferts utilisent le serveur sélectionné.";
+"Switch to hosted server?" = "Passer au serveur hébergé ?";
+"Interrupted local saves will return to the pending queue. Original files and completed results are kept. Nothing is uploaded until you manually start the queue with the selected server." = "Les sauvegardes locales interrompues retourneront dans la file d’attente. Les fichiers originaux et les résultats terminés sont conservés. Rien ne sera envoyé avant le démarrage manuel de la file avec le serveur sélectionné.";
+"Use the official GarlicSaves server or a compatible HTTPS server you trust. Enter the server root URL, not the registration page." = "Utilisez le serveur officiel GarlicSaves ou un serveur HTTPS compatible de confiance. Saisissez l’URL racine du serveur, pas la page d’inscription.";
+"Server saved." = "Serveur enregistré.";
+"Advanced server key" = "Clé de serveur avancée";
+"Hide server key" = "Masquer la clé du serveur";
+"Show server key" = "Afficher la clé du serveur";
+"Manual server key saved. Not yet verified by the server." = "Clé manuelle enregistrée. Elle n’a pas encore été vérifiée par le serveur.";
+"Only use a server you trust with your save files. Each server has separate authorization. Your existing key is not sent to another server." = "Utilisez uniquement un serveur auquel vous confiez vos sauvegardes. Chaque serveur dispose de sa propre autorisation. Votre clé actuelle n’est pas envoyée à un autre serveur.";
+"Hosted saves are submitted individually on custom servers." = "Les sauvegardes hébergées sont envoyées individuellement aux serveurs personnalisés.";
+"Enter a valid HTTPS server root URL." = "Saisissez une URL racine HTTPS valide.";
+"Finish the current transfer review before changing the transfer Oracle." = "Terminez la vérification du transfert actuel avant de changer l’Oracle de transfert.";
+"Authorize this installation on the selected server." = "Autorisez cette installation sur le serveur sélectionné.";
+"Server changed." = "Serveur modifié.";
+"Finish or resolve queued jobs before changing the server." = "Terminez ou résolvez les tâches en attente avant de changer de serveur.";
+"Finish or resolve queued jobs before changing the server key." = "Terminez ou résolvez les tâches en attente avant de changer la clé du serveur.";
+"Enter a valid nonempty server key." = "Saisissez une clé de serveur valide et non vide.";
+"Active work is running. Wait for it to finish or cancel it in Activity." = "Une tâche est en cours. Attendez sa fin ou annulez-la dans Activité.";
+"Console discovery is running. Try again when it finishes." = "La recherche de consoles est en cours. Réessayez une fois terminée.";
+"Finish active transfers before changing the transfer Oracle." = "Terminez les transferts actifs avant de changer l’Oracle de transfert.";
+
+// Hosted server queue recovery
+"Finish the current transfer review before changing servers." = "Terminez la vérification du transfert actuel avant de changer de serveur.";
+"Finish or cancel authorization before changing servers." = "Terminez ou annulez l’autorisation avant de changer de serveur.";
+"Authorization cleanup is pending. Check Diagnostics before switching." = "Le nettoyage de l’autorisation est en attente. Consultez Diagnostics avant de changer.";
+"Confirmed failed jobs can be requeued without submitting them." = "Les tâches dont l’échec est confirmé peuvent être remises en file sans être envoyées.";
+"Resolve the unfinished jobs listed below on the current server before switching." = "Résolvez les tâches non terminées indiquées ci-dessous sur le serveur actuel avant de changer.";
+"Requeue failed saves" = "Remettre les sauvegardes en échec dans la file";
+"Requeue failed saves?" = "Remettre les sauvegardes en échec dans la file ?";
+"Original files are kept. No jobs will be submitted until you manually start the queue." = "Les fichiers originaux sont conservés. Aucune tâche ne sera envoyée avant le démarrage manuel de la file.";
+
+// Custom server authorization errors
+"The selected server returned HTTP 404 for /api/v1/device/code. Ask its administrator whether device authorization is supported." = "Le serveur sélectionné a renvoyé HTTP 404 pour /api/v1/device/code. Demandez à son administrateur si l’autorisation des appareils est prise en charge.";
+"The selected server returned HTTP 404 for /api/v1/device/token. Request a new code or contact its administrator." = "Le serveur sélectionné a renvoyé HTTP 404 pour /api/v1/device/token. Demandez un nouveau code ou contactez son administrateur.";
+
+"Christmas Garlic" = "Ail de Noël";
+
+"Free queue closed" = "File gratuite fermée";
+"Free queue closed. New free jobs are paused. Your saves and accepted jobs are kept." = "File gratuite fermée. Les nouvelles tâches gratuites sont suspendues. Vos sauvegardes et tâches acceptées sont conservées.";
+
+"Experimental download layout" = "Disposition de téléchargement expérimentale";
+"Try a simpler save picker with a fixed download button and collapsible PSN profiles. Turn this off to return to the original layout." = "Essayez un sélecteur de sauvegardes simplifié avec un bouton de téléchargement fixe et des profils PSN repliables. Désactivez cette option pour revenir à la disposition d’origine.";
+
+
+"Using account default" = "Mode par défaut du compte actif";
+
+// Release verification
+"Advanced firmware settings" = "Réglages avancés du micrologiciel";
+"Advanced worker settings" = "Réglages avancés du worker";
+"Build number" = "Numéro de build";
+"Latest version unavailable" = "Dernière version indisponible";
+"Minimum supported version" = "Version minimale prise en charge";
+"Open iOS app settings" = "Ouvrir les réglages iOS de l’app";
+"Power confirmation completed" = "Confirmation d’alimentation terminée";
+"Preview non-priority user" = "Aperçu pour un utilisateur sans priorité";
+"Visual preview only." = "Aperçu de l’interface uniquement.";
+"Unknown date" = "Date inconnue";
+"Unable to verify the saved IPA. Download it again before sharing or opening a signer." = "Impossible de vérifier l’IPA enregistré. Téléchargez-le à nouveau avant de le partager ou d’ouvrir une app de signature.";

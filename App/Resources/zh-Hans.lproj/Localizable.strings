@@ -847,7 +847,7 @@
 "Save server key" = "保存服务器密钥";
 "Cancel editing" = "取消编辑";
 "Edit server key" = "编辑服务器密钥";
-"Finish queued jobs before switching servers or keys." = "切换服务器或密钥前请完成队列任务。";
+"Finish active work or resolve unfinished submitted jobs before switching servers or keys." = "切换服务器或密钥前，请完成正在进行的操作或处理尚未完成的已提交任务。";
 "Refresh" = "刷新";
 "Retry" = "重试";
 "Check your connection and try again." = "检查连接后重试。";
@@ -1497,7 +1497,7 @@
 
 "Free queue count unavailable" = "无法获取免费队列数量";
 
-"Free queue is full (250 jobs). Wait until the queue drops below 250 or use Priority. Your saves are kept." = "免费队列已满（250 个任务）。请等待队列降至 250 以下或使用 Priority。你的存档将保留。";
+"Free queue is full (500 jobs). Wait until the queue drops below 500 or use Priority. Your saves are kept." = "免费队列已满（500 个任务）。请等待队列降至 500 以下或使用 Priority。你的存档将保留。";
 
 "Checking queue…" = "正在检查队列…";
 
@@ -1593,3 +1593,79 @@
 "This requests a public release only if every server-side gate passes." = "只有通过服务器端所有发布条件，才会请求公开发布。";
 "Developer" = "开发者";
 "Checking developer builds…" = "正在检查开发版本…";
+
+"Personal Jailbreak Helper - Experimental" = "个人越狱助手 - 实验性";
+
+"Personal Jailbreak Helper" = "个人越狱助手";
+
+"Personal Jailbreak Helper selected" = "已选择个人越狱助手";
+"Local worker diagnostics" = "本地工作器诊断";
+
+// Hosted server and Oracle settings
+"Hosted server" = "托管服务器";
+"Server settings" = "服务器设置";
+"Reauthorize GarlicSaves" = "重新授权 GarlicSaves";
+"Reauthorize server" = "重新授权服务器";
+"Server dashboard" = "服务器控制面板";
+"Not configured" = "未配置";
+"Select your jailbroken PS5 and start the local helper before enabling local processing." = "启用本地处理前，请选择已越狱的 PS5 并启动本地助手。";
+"Decrypt, encrypt and resign using your JB PS5. When off, saves use the selected hosted server." = "使用已越狱的 PS5 解密、加密和重新签名。关闭后，存档使用所选托管服务器。";
+"Use your JB PS5 for pairing and transfer keys. When off, transfers use the selected hosted server." = "使用已越狱的 PS5 获取配对和传输密钥。关闭后，传输使用所选托管服务器。";
+"Switch to hosted server?" = "切换到托管服务器？";
+"Interrupted local saves will return to the pending queue. Original files and completed results are kept. Nothing is uploaded until you manually start the queue with the selected server." = "中断的本地存档将返回待处理队列。原始文件和已完成的结果将保留。在您使用所选服务器手动启动队列之前，不会上传任何内容。";
+"Use the official GarlicSaves server or a compatible HTTPS server you trust. Enter the server root URL, not the registration page." = "使用官方 GarlicSaves 服务器或您信任的兼容 HTTPS 服务器。请输入服务器根 URL，而不是注册页面。";
+"Server saved." = "服务器已保存。";
+"Advanced server key" = "高级服务器密钥";
+"Hide server key" = "隐藏服务器密钥";
+"Show server key" = "显示服务器密钥";
+"Manual server key saved. Not yet verified by the server." = "手动服务器密钥已保存，尚未通过服务器验证。";
+"Only use a server you trust with your save files. Each server has separate authorization. Your existing key is not sent to another server." = "请仅使用您信任的存档服务器。每个服务器的授权相互独立。现有密钥不会发送到其他服务器。";
+"Hosted saves are submitted individually on custom servers." = "使用自定义服务器时，托管存档将逐个提交。";
+"Enter a valid HTTPS server root URL." = "请输入有效的 HTTPS 服务器根 URL。";
+"Finish the current transfer review before changing the transfer Oracle." = "更改传输 Oracle 前，请完成当前的传输确认。";
+"Authorize this installation on the selected server." = "请在所选服务器上授权此安装。";
+"Server changed." = "服务器已更改。";
+"Finish or resolve queued jobs before changing the server." = "更改服务器前，请完成或解决队列中的任务。";
+"Finish or resolve queued jobs before changing the server key." = "更改服务器密钥前，请完成或解决队列中的任务。";
+"Enter a valid nonempty server key." = "请输入有效且非空的服务器密钥。";
+"Active work is running. Wait for it to finish or cancel it in Activity." = "任务正在运行。请等待完成或在活动页面取消。";
+"Console discovery is running. Try again when it finishes." = "正在搜索主机。请在搜索结束后重试。";
+"Finish active transfers before changing the transfer Oracle." = "更改传输 Oracle 前，请完成正在进行的传输。";
+
+// Hosted server queue recovery
+"Finish the current transfer review before changing servers." = "切换服务器前，请完成当前传输确认。";
+"Finish or cancel authorization before changing servers." = "切换服务器前，请完成或取消授权。";
+"Authorization cleanup is pending. Check Diagnostics before switching." = "授权清理尚未完成。切换前请检查诊断页面。";
+"Confirmed failed jobs can be requeued without submitting them." = "已确认失败的任务可以重新加入队列，无需提交。";
+"Resolve the unfinished jobs listed below on the current server before switching." = "切换前，请在当前服务器上处理以下未完成的任务。";
+"Requeue failed saves" = "重新排队失败的存档";
+"Requeue failed saves?" = "重新排队失败的存档？";
+"Original files are kept. No jobs will be submitted until you manually start the queue." = "原始文件将保留。在您手动启动队列之前，不会提交任何任务。";
+
+// Custom server authorization errors
+"The selected server returned HTTP 404 for /api/v1/device/code. Ask its administrator whether device authorization is supported." = "所选服务器的 /api/v1/device/code 返回 HTTP 404。请询问管理员是否支持设备授权。";
+"The selected server returned HTTP 404 for /api/v1/device/token. Request a new code or contact its administrator." = "所选服务器的 /api/v1/device/token 返回 HTTP 404。请申请新代码或联系管理员。";
+
+"Christmas Garlic" = "圣诞大蒜";
+
+"Free queue closed" = "免费队列已关闭";
+"Free queue closed. New free jobs are paused. Your saves and accepted jobs are kept." = "免费队列已关闭。新的免费任务已暂停。你的存档和已接受的任务将保留。";
+
+"Experimental download layout" = "实验性下载布局";
+"Try a simpler save picker with a fixed download button and collapsible PSN profiles. Turn this off to return to the original layout." = "试用更简洁的存档选择界面，包含固定的下载按钮和可折叠的 PSN 资料。关闭此选项即可恢复原有布局。";
+
+
+"Using account default" = "正在使用账户默认模式";
+
+// Release verification
+"Advanced firmware settings" = "高级固件设置";
+"Advanced worker settings" = "高级工作程序设置";
+"Build number" = "构建编号";
+"Latest version unavailable" = "最新版本不可用";
+"Minimum supported version" = "最低支持版本";
+"Open iOS app settings" = "打开 iOS 应用设置";
+"Power confirmation completed" = "电源确认已完成";
+"Preview non-priority user" = "预览非优先用户界面";
+"Visual preview only." = "仅预览界面。";
+"Unknown date" = "日期未知";
+"Unable to verify the saved IPA. Download it again before sharing or opening a signer." = "无法验证已保存的 IPA。请重新下载后再分享或打开签名应用。";

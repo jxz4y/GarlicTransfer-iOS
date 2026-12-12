@@ -358,7 +358,8 @@ jobs:
             echo "::error::Unexpected private data or credential file in IPA"
             exit 1
           fi
-          python3 Scripts/IPADistribution.py "${artifact}.ipa" --version "$version" --build "$number"
+          python3 Scripts/IPADistribution.py "${artifact}.ipa" --version "$version" --build "$number" \
+            --diagnostic-catalog App/Resources/DiagnosticCatalog.json
           python3 Scripts/VerifyAppIcons.py --ipa "${artifact}.ipa"
           echo "artifact=${artifact}" >> "$GITHUB_OUTPUT"
           echo "build_number=${number}" >> "$GITHUB_OUTPUT"

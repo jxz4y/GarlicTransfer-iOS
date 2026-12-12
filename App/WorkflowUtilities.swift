@@ -101,11 +101,12 @@ struct ReportLine: Codable, Identifiable {
     let category:String
     let message:String
     var hostedJobFingerprint:String?=nil
-    var text:String {"\(date.ISO8601Format()) [\(category)] \(message)"}
+    private var diagnosticPrefix:String {DiagnosticCatalog.prefix(for:message)}
+    var text:String {"\(date.ISO8601Format()) [\(category)] \(diagnosticPrefix)\(message)"}
     func localizedText(language:String)->String {
         let category=AppLocalization.translatedMessage(self.category,language:language)
         let message=AppLocalization.translatedMessage(self.message,language:language)
-        return "\(date.ISO8601Format()) [\(category)] \(message)"
+        return "\(date.ISO8601Format()) [\(category)] \(diagnosticPrefix)\(message)"
     }
     static func redact(_ input:String)->String {
         var value=String(input.prefix(1000))
@@ -399,6 +400,7 @@ struct ReportLogView:View {
     @Environment(\.garlicScreenPalette) private var palette
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("privacyMode") private var privacyMode=false
+    @AppStorage("experimentalDownloadLayout") private var experimentalDownloadLayout=false
     @ObservedObject var model:Model
     @ObservedObject var updates:UpdateMonitor
     private enum CacheAction: String, Identifiable {
@@ -421,6 +423,10 @@ struct ReportLogView:View {
                     }.frame(minHeight:24).accessibilityElement(children:.combine)
                     Toggle("Folder import (Experimental)",isOn:Binding(get:{model.experimentalFolderImport},set:{model.setExperimentalFolderImport($0)}))
                         .disabled(model.busy || model.useLocalWorker || model.workerOrigin != OnlineNetworkSettings.defaultOrigin)
+                    Toggle("Preview non-priority user",isOn:Binding(get:{updates.previewsNonPriority},set:{updates.setNonPriorityPreview($0)}))
+                    if updates.previewsNonPriority {
+                        Text("Visual preview only.").garlicFont(.caption).foregroundStyle(.secondary)
+                    }
                     Toggle("Preview supporter menu",isOn:Binding(get:{updates.supporterPreviewEnabled},set:{updates.setSupporterPreview($0)}))
                     if updates.supporterPreviewEnabled {
                         Picker("Preview plan",selection:$updates.supporterPreviewPlan) {
@@ -462,15 +468,19 @@ struct ReportLogView:View {
                     Text("The live API test reads the authorized account only. The preview does not change your real account or queue speed.")
                 }
             }
+            Section("Download Saves") {
+                Toggle("Experimental download layout",isOn:$experimentalDownloadLayout).disabled(model.downloading || model.busy)
+                Text("Try a simpler save picker with a fixed download button and collapsible PSN profiles. Turn this off to return to the original layout.").garlicFont(.caption).foregroundStyle(.secondary)
+            }
             Section("Processing speed") {
-                Picker("Mode",selection:Binding(get:{model.processingMode},set:{model.setProcessingMode($0)})) {
+                Picker("Mode",selection:Binding(get:{updates.previewsNonPriority ? .standard : model.processingMode},set:{if !updates.previewsNonPriority {model.setProcessingMode($0)}})) {
                     ForEach(QueueProcessingMode.allCases,id:\.self){mode in Text(LocalizedStringKey(mode.rawValue)).tag(mode)}
-                }.pickerStyle(.segmented).disabled(model.busy || model.fastProcessingLocked)
-                if !model.useLocalWorker && model.fastProcessingLocked {
+                }.pickerStyle(.segmented).disabled(model.busy || model.fastProcessingLocked || updates.previewsNonPriority)
+                if !model.useLocalWorker && (model.fastProcessingLocked || updates.previewsNonPriority) {
                     Label("Fast requires priority",systemImage:"lock.fill")
                         .garlicFont(.caption).foregroundStyle(.secondary)
                 }
-                if !model.useLocalWorker && updates.developerAccessGranted {
+                if !model.useLocalWorker && updates.developerAccessGranted && !updates.previewsNonPriority {
                     if updates.canOverrideFast {
                         Label("Developer Fast override available",systemImage:"checkmark.shield").garlicFont(.caption).foregroundStyle(.green)
                     } else if updates.checkingReadAccess {
@@ -479,11 +489,16 @@ struct ReportLogView:View {
                         Text("A verified GitHub read token is required for the developer override.").garlicFont(.caption).foregroundStyle(.secondary)
                     }
                 }
-                if model.manualProcessingMode != nil {
-                    Button("Use account default"){model.resetProcessingMode()}.disabled(model.busy)
+                if !updates.previewsNonPriority && !model.useLocalWorker {
+                    if model.manualProcessingMode != nil {
+                        Button("Use account default"){model.resetProcessingMode()}.buttonStyle(.borderless).disabled(model.busy)
+                    } else {
+                        Label("Using account default",systemImage:"checkmark.circle")
+                            .garlicFont(.caption).foregroundStyle(.green)
+                    }
                 }
-                Text(model.localized("Account default")+" · "+model.localized(model.accountDefaultProcessingMode.rawValue)+(model.hasVerifiedPriority ? " · "+model.localized("Priority account") : "")).garlicFont(.caption).foregroundStyle(.secondary)
-                Text(model.localized(model.useLocalWorker ? "Local JB processing always runs one job at a time." : (model.processingMode == .fast ? "Rolling queue, up to two jobs with automatic server-error fallback." : "One job at a time."))).garlicFont(.caption).foregroundStyle(.secondary)
+                Text(model.localized("Account default")+" · "+model.localized((updates.previewsNonPriority ? QueueProcessingMode.standard : model.accountDefaultProcessingMode).rawValue)+(model.hasVerifiedPriority && !updates.previewsNonPriority ? " · "+model.localized("Priority account") : "")).garlicFont(.caption).foregroundStyle(.secondary)
+                Text(model.localized(model.useLocalWorker ? "Local JB processing always runs one job at a time." : (!updates.previewsNonPriority && model.processingMode == .fast ? "Rolling queue, up to two jobs with automatic server-error fallback." : "One job at a time."))).garlicFont(.caption).foregroundStyle(.secondary)
             }
             Section("Cache") {
                 Button(role:.destructive){cacheAction = .clear} label:{

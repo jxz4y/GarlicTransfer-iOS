@@ -74,6 +74,81 @@ final class WorkerAPIContractTests:XCTestCase {
         XCTAssertEqual(worker.request("api/v1/jobs/job",key:"new",replacement:rotated).value(forHTTPHeaderField:"X-Installation-Id"),"installation-2")
     }
 
+    func testCustomOriginRequestsUseSelectedHostAndMatchingInstallation()throws {
+        let official=Credentials(worker_key:"official-key",installation_id:"official-installation",username:"owner")
+        let custom=Credentials(worker_key:"custom-key",installation_id:"custom-installation",username:"owner")
+        let origin=try OnlineNetworkSettings.origin("https://custom.example.test")
+        let officialClient=WorkerClient(credentials:official)
+        let customClient=WorkerClient(origin:origin,credentials:custom)
+        for path in ["api/v1/account","api/v1/jobs","api/v1/jobs/known","api/v1/jobs/known/result","api/upload/init"] {
+            let officialRequest=officialClient.request(path,key:official.worker_key)
+            let customRequest=customClient.request(path,key:custom.worker_key)
+            XCTAssertEqual(officialRequest.url?.host,OnlineNetworkSettings.defaultOrigin.host)
+            XCTAssertEqual(customRequest.url?.host,origin.host)
+            XCTAssertEqual(customRequest.url?.path,"/"+path)
+            XCTAssertEqual(officialRequest.value(forHTTPHeaderField:"X-Installation-Id"),official.installation_id)
+            XCTAssertEqual(customRequest.value(forHTTPHeaderField:"X-Installation-Id"),custom.installation_id)
+            XCTAssertEqual(customRequest.value(forHTTPHeaderField:"X-Worker-Key"),custom.worker_key)
+            XCTAssertNil(customClient.request(path,key:official.worker_key).value(forHTTPHeaderField:"X-Installation-Id"))
+        }
+        let request=customClient.request("api/v1/device/code",method:"POST")
+        XCTAssertNil(request.value(forHTTPHeaderField:"X-Worker-Key"))
+        XCTAssertNil(request.value(forHTTPHeaderField:"X-Installation-Id"))
+    }
+
+    func testCustomOriginRejectsCrossOriginApprovalURL()async {
+        let (worker,host)=client {request in
+            XCTAssertEqual(request.url?.path,"/api/v1/device/code")
+            XCTAssertNil(request.value(forHTTPHeaderField:"X-Worker-Key"))
+            return (200,[:],Data(#"{"device_code":"fixture","user_code":"ABCD-EFGH","verification_uri":"https://garlicsaves.com/device","expires_in":600,"interval":3}"#.utf8))
+        }
+        defer{ContractURLProtocol.set(host,nil)}
+        do {
+            _=try await worker.authorize()
+            XCTFail("A custom server must not redirect device approval to the official server")
+        } catch {
+            guard case WorkerError.invalid=error else{return XCTFail("Unexpected error type")}
+        }
+    }
+
+    func testCustomOriginCodeRequest404IsNotReportedAsMissingIssuedCode()async {
+        let calls=RequestCounter()
+        let (worker,host)=client {request in
+            calls.add()
+            XCTAssertEqual(request.url?.path,"/api/v1/device/code")
+            XCTAssertEqual(request.httpMethod,"POST")
+            return (404,[:],Data())
+        }
+        defer{ContractURLProtocol.set(host,nil)}
+        do {
+            _=try await worker.authorize()
+            XCTFail("Expected custom server code endpoint error")
+        } catch {XCTAssertEqual(error as? DeviceAuthorizationError,.customCodeEndpointNotFound)}
+        XCTAssertEqual(calls.value,1)
+    }
+
+    func testCustomOriginPoll404StopsWithoutRetryOrFallback()async throws {
+        let calls=RequestCounter()
+        let (worker,host)=client {request in
+            calls.add()
+            XCTAssertEqual(request.httpMethod,"POST")
+            XCTAssertNil(request.value(forHTTPHeaderField:"X-Worker-Key"))
+            if request.url?.path=="/api/v1/device/code",let host=request.url?.host {
+                let payload=["device_code":"fixture","user_code":"ABCD-EFGH","verification_uri":"https://"+host+"/device"]
+                return (200,[:],(try? JSONSerialization.data(withJSONObject:payload)) ?? Data())
+            }
+            XCTAssertEqual(request.url?.path,"/api/v1/device/token")
+            return (404,[:],Data())
+        }
+        defer{ContractURLProtocol.set(host,nil)}
+        let code=try await worker.authorize()
+        do {
+            _=try await worker.waitForAuthorization(code)
+            XCTFail("Expected custom server token endpoint error")
+        } catch {XCTAssertEqual(error as? DeviceAuthorizationError,.customTokenEndpointNotFound)}
+        XCTAssertEqual(calls.value,2)
+    }
+
     func testDeviceCodeRequestHasDeadlineAndNoCredentialHeaders()async {
         let requests=RequestCounter()
         let (worker,host)=client {request in
@@ -91,6 +166,30 @@ final class WorkerAPIContractTests:XCTestCase {
             _=try await worker.authorize(deadline:start.advanced(by:.seconds(1)))
             XCTFail("Expected bounded device-code request")
         } catch {XCTAssertTrue(error.localizedDescription.contains("timed out"))}
+        XCTAssertLessThan(start.duration(to:.now),.seconds(3))
+        XCTAssertEqual(requests.value,1)
+    }
+
+    func testAccountVerificationHasHardDeadline()async {
+        let requests=RequestCounter()
+        let (worker,host)=client {request in
+            requests.add()
+            XCTAssertEqual(request.url?.path,"/api/v1/account")
+            XCTAssertEqual(request.httpMethod,"GET")
+            XCTAssertEqual(request.value(forHTTPHeaderField:"X-Worker-Key"),"replacement")
+            XCTAssertEqual(request.value(forHTTPHeaderField:"X-Installation-Id"),"new-installation")
+            return (-1,[:],Data())
+        }
+        defer{ContractURLProtocol.set(host,nil)}
+        let replacement=Credentials(worker_key:"replacement",installation_id:"new-installation",username:"owner")
+        let start=ContinuousClock.now
+        do {
+            _=try await worker.accountStatus(key:replacement.worker_key,replacement:replacement,deadline:start.advanced(by:.seconds(1)))
+            XCTFail("Expected bounded account verification")
+        } catch {
+            XCTAssertFalse(GarlicSavesAuthorizationState.isRejection(error))
+            XCTAssertEqual((error as? URLError)?.code,.timedOut)
+        }
         XCTAssertLessThan(start.duration(to:.now),.seconds(3))
         XCTAssertEqual(requests.value,1)
     }
@@ -203,6 +302,12 @@ final class WorkerAPIContractTests:XCTestCase {
     }
 
     func testSameInstallationReplacementDeniedOnSecondOutstandingJob()async {
+        for status in [403,404] {
+            await checkSameInstallationReplacementDenial(status)
+        }
+    }
+
+    private func checkSameInstallationReplacementDenial(_ status:Int)async {
         let requests=RequestCounter()
         let (worker,host)=client {request in
             let path=request.url?.lastPathComponent
@@ -216,7 +321,7 @@ final class WorkerAPIContractTests:XCTestCase {
                 return (200,[:],Data(#"{"status":"running"}"#.utf8))
             case "second-job":
                 XCTAssertEqual(request.value(forHTTPHeaderField:"X-Job-Token"),"second-token")
-                return (403,[:],Data())
+                return (status,[:],Data())
             default:
                 XCTFail("Unexpected request")
                 return nil
@@ -228,10 +333,12 @@ final class WorkerAPIContractTests:XCTestCase {
         let first=Job(job_id:"first-job",job_token:"first-token")
         let second=Job(job_id:"second-job",job_token:"second-token")
         do {
-            try await worker.verifyReplacement(replacement,previous:old,jobs:[first,first,second],hasBoundWork:true,hasUnidentifiedWork:true)
+            try await worker.verifyReplacement(replacement,previous:old,jobs:[first,first,second],
+                                               hasBoundWork:true,hasUnidentifiedWork:false,allowMissingJobs:true)
             XCTFail("A replacement denied access to a job must not be saved")
         } catch {
-            guard case WorkerError.http(403,_)=error else{return XCTFail(error.localizedDescription)}
+            guard case WorkerError.http(let actual,_)=error else{return XCTFail(error.localizedDescription)}
+            XCTAssertEqual(actual,status)
         }
         XCTAssertEqual(requests.value,2)
     }

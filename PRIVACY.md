@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last reviewed: December 7, 2026
+Last reviewed: December 11, 2026
 
 This policy explains what GarlicTransfer iOS stores on your device, what it sends to other services and how you can manage your data. Public update checks do not require a GitHub account.
 
@@ -22,7 +22,7 @@ Device authorization opens the server's verification page, which may contain a s
 
 GarlicSaves is an independent service. Its own policies govern server storage, retention, billing and account management. Check its dashboard and policies for details.
 
-If authorization is confirmed as revoked, the app clears affected unfinished hosted job records locally while keeping input saves and completed results. This does not cancel or delete jobs on the server.
+If authorization is confirmed as revoked, the app stops hosted work and retains input saves, completed results and local recovery records for accepted or unconfirmed submissions. Reauthorization checks access to known jobs. A new installation may be unable to recover jobs from the previous installation. Revocation handling in the app does not cancel or delete jobs on the server.
 
 ## Experimental local processing
 
@@ -44,7 +44,7 @@ A local launch receipt is retained until you confirm shutdown. A reachable worke
 
 ## Updates and GitHub access
 
-Public update checks contact GitHub without a token. Optional GitHub Actions updates in the developer menu use your token, stored in the device Keychain and sent only to GitHub's API. Actions archives are downloaded without forwarding that token, then verified and unpacked locally.
+Public update checks contact GitHub without a token. Optional GitHub Actions updates in the developer menu use your token, stored in the device Keychain and sent only to GitHub's API. The app downloads raw Actions IPAs or ZIP archives without forwarding that token. It verifies the download and unpacks ZIP archives locally.
 
 Optional release preview and preparation use the same token if it has the required Actions read and write permissions. The app checks those permissions through a separate workflow that does not run a processing job. Preview and preparation may send version and build numbers and your release notes to GitHub. Live publishing is locked in this candidate. Avoid including private information in release notes.
 

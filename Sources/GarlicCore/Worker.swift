@@ -374,12 +374,22 @@ public final class WorkerClient: @unchecked Sendable {
         PrivacyText.redact(PrivacyText.redactCredentials(message,known:known+[installationCredential?.installation_id ?? ""]))
     }
     public func accountStatus(key:String,replacement:Credentials?=nil) async throws -> GarlicSavesAccount {
+        try await accountStatus(key:key,replacement:replacement,deadline:ContinuousClock.now.advanced(by:.seconds(12)))
+    }
+    func accountStatus(key:String,replacement:Credentials?=nil,deadline:ContinuousClock.Instant) async throws -> GarlicSavesAccount {
         guard !key.isEmpty else{throw WorkerError.invalid("Authorize GarlicSaves first")}
         var req=request("api/v1/account",key:key,replacement:replacement)
         req.timeoutInterval=12
         req.setValue("application/json",forHTTPHeaderField:"Accept")
         req.cachePolicy = .reloadIgnoringLocalCacheData
-        let (data,http)=try await raw(req)
+        let (data,http):(Data,HTTPURLResponse)
+        do {
+            (data,http)=try await beforeDeadline(req,deadline:deadline) { [self] in
+                try await raw($0)
+            }
+        } catch WorkerError.expired {
+            throw URLError(.timedOut)
+        }
         // Never log the response body or worker key.
         guard (200..<300).contains(http.statusCode) else {
             throw WorkerError.http(http.statusCode,"Account status unavailable")
@@ -414,6 +424,9 @@ public final class WorkerClient: @unchecked Sendable {
         if http.statusCode==429 {
             await WorkerAPILimits.shared.throttleDeviceCode(origin:origin,retryAfter:http.value(forHTTPHeaderField:"Retry-After"))
             throw DeviceAuthorizationError.requestLimit
+        }
+        if http.statusCode==404 && origin != OnlineNetworkSettings.defaultOrigin {
+            throw DeviceAuthorizationError.customCodeEndpointNotFound
         }
         if http.statusCode != 200 && http.statusCode != 201 {
             _=try WorkerAuthorizationPolicy.poll(status:http.statusCode,interval:3,retryAfter:nil)
@@ -452,6 +465,9 @@ public final class WorkerClient: @unchecked Sendable {
                 return result
             }
             guard Date()<deadline else{throw DeviceAuthorizationError.expiredCode}
+            if http.statusCode==404 && origin != OnlineNetworkSettings.defaultOrigin {
+                throw DeviceAuthorizationError.customTokenEndpointNotFound
+            }
             switch try WorkerAuthorizationPolicy.poll(status:http.statusCode,interval:interval,retryAfter:http.value(forHTTPHeaderField:"Retry-After")) {
             case .wait(let delay):wait=delay
             case .authorized:
@@ -477,8 +493,8 @@ public final class WorkerClient: @unchecked Sendable {
         for job in jobs where verified.insert(job).inserted {
             do {try await verifyAccess(to:job,key:replacement.worker_key,replacement:replacement)}
             catch WorkerError.http(let status,let reason) where allowMissingJobs && !hasUnidentifiedWork &&
-                (status==404 || (status==403 && previous?.installation_id != replacement.installation_id &&
-                    reason != GarlicSavesAuthorizationState.installationMismatchMessage)) {
+                previous?.installation_id != replacement.installation_id &&
+                (status==404 || (status==403 && reason != GarlicSavesAuthorizationState.installationMismatchMessage)) {
                 // A revoked installation's job may be hidden or forbidden
                 // under a newly approved installation. Keep its ID for review.
                 missing.insert(job)

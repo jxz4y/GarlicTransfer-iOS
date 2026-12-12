@@ -18,6 +18,24 @@ class AppIconTests(unittest.TestCase):
         verify(self.info, self.files.__getitem__)
         self.assertEqual(prepare(self.info), self.info)
 
+    def test_christmas_is_primary_and_angel_remains_selectable(self):
+        for key in ("CFBundleIcons", "CFBundleIcons~ipad"):
+            icons = self.info[key]
+            self.assertEqual(icons["CFBundlePrimaryIcon"]["CFBundleIconName"], "AppIcon")
+            self.assertEqual(icons["CFBundlePrimaryIcon"]["CFBundleIconFiles"][0], "GarlicChristmas60")
+            self.assertEqual(icons["CFBundleAlternateIcons"]["AngelIcon"]["CFBundleIconFiles"][0], "GarlicAngel60")
+            self.assertEqual(set(icons["CFBundleAlternateIcons"]), {"AngelIcon", "ClassicIcon", "EnhancedIcon"})
+
+    def test_reject_missing_christmas_file(self):
+        del self.files["GarlicChristmas60@3x.png"]
+        with self.assertRaises(KeyError):
+            verify(self.info, self.files.__getitem__)
+
+    def test_reject_missing_angel_alternate(self):
+        del self.info["CFBundleIcons~ipad"]["CFBundleAlternateIcons"]["AngelIcon"]
+        with self.assertRaises(KeyError):
+            verify(self.info, self.files.__getitem__)
+
     def test_restore_standard_pngs_after_xcode_compression(self):
         with tempfile.TemporaryDirectory() as tmp:
             source, app = Path(tmp) / "source", Path(tmp) / "app"

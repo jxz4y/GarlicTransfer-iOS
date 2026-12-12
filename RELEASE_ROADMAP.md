@@ -228,3 +228,30 @@ This supersedes the earlier preview-only app description for the new RC source, 
 ## December 9 — RC to main integration
 
 The maintainer authorized RC-to-main synchronization. RC #421 passed core tests, localization, native compilation and IPA packaging at `d611be1d215a36bd2416de76287a0efbbea3181d`. The integration retains the current RC source and both parent histories, preserves the Development-only upstream review workflow and combines its tester notification routing with the RC notification implementation. The obsolete Local JB issue template remains removed in accordance with RC. Main-specific CI and hardware verification remain separate. The stable release is not published. Independent signing, exact prepared-IPA approval and the existing live-promotion gates remain unchanged.
+
+## v0.4.25 developer audit and promotion plan
+
+December 11, 2026. Public baseline is [v0.4.24 build 529](https://github.com/jxz4y/GarlicTransfer-iOS/releases/tag/v0.4.24) at `d9738731c1f228e86c7d63261a9b7993b25defca`. Developer [#501](https://github.com/jxz4y/GarlicTransfer-iOS/actions/runs/48922202497) completed at `166e82ba569a78afca6d602ef1aa9fdd2ebf37bb`. The project formula sets its expected build to 589. Job steps record helper, Swift, localization, legal, native app, signing, packaging and both IPA artifact uploads passing. The maintainer's positive testing report covers what they tried.
+
+The developer audit fixes same-installation reauthorization, rechecks saved IPA bytes before app-managed handoff, bounds IPA expansion during CI and verifies the exact bundled catalog. The privacy policy now describes retention after revocation. Added translations for missing labels and the IPA verification error. See [findings](SECURITY_AUDIT.md#v0425-developer-audit) and [active release gates](PUBLIC_RELEASE_CHECKLIST.md#active-release-gates-for-v0425).
+
+Live RC was `e456ed387c73b185906bef67852c90b8cdab5033` and main was `9bb57bc0032a0c3841b7cbc69982941dc7c82636`. The public tag diverges from developer at `043b1a47674ad09e2e73b2b42d1c7475f5ce48a2`. The audit compared the direct source snapshots as well as branch history. The initial two-parent merge calculations had no textual conflicts. RC retains Privacy Mode and rehearsal fixes, and main retains publication history and README updates.
+
+After RC approval, refresh the tips, rehearse integration locally and review both parent diffs. Keep the RC build gates, pinned name-only helper, release history and Discord routing. Retain the equivalent transfer progress wording and coverage already in developer. Keep developer-only runner diagnostics and the undeployed bot outside the public release delta where practical. Verify stable source aliases and the signing key pin. Run RC native CI and schema-2 preparation only after approved integration. Record the exact tested build, source, helper provenance, raw IPA checksum and signer inputs. Main integration and public promotion require separate approvals.
+
+### Verified developer build
+
+[Developer #502](https://github.com/jxz4y/GarlicTransfer-iOS/actions/runs/48928822559) passed Swift core tests, native helper compilation, native app compilation, localization, legal verification, IPA validation, ad-hoc signing and raw and standard IPA uploads. Source `38a31f29c4869f7b9b09db07c80d6c978ce75c32` produced v0.4.25 build 590. The [raw IPA](https://github.com/jxz4y/GarlicTransfer-iOS/actions/runs/48928822559/artifacts/16597172344) is 16,938,748 bytes with independently checked SHA-256 `ba40820b80f9208a879ab22cfcb14138c3b66af9c67a5efc9305016a7f05124f`. The [ZIP artifact](https://github.com/jxz4y/GarlicTransfer-iOS/actions/runs/48928822559/artifacts/16596967785) contains identical IPA bytes. The standard and experimental helper resources in this developer build require different qualification from the pinned name-only public helper. Hardware validation of build 590 remains open.
+
+### Draft public release notes
+
+- PS5 uploads can continue beyond the previous time limit while data is moving.
+- The app keeps saves, completed results and job recovery information after authorization problems.
+- Selected save exports keep the original PS5 slot names.
+- Activity reports include diagnostic codes for recognized issues.
+
+Final wording depends on the exact-IPA checks. The hosted service sets upload and queue limits. Some jobs from a previous authorization may require dashboard review. Personal Jailbreak Helper remains experimental, and device USB-C Ethernet remains unverified. Keep prior installers and source receipts for recovery. If publication fails, close the owner gate, preserve tags and prepared artifacts, and reconcile the existing transaction before any approved correction.
+
+### Approved release-candidate integration
+
+The maintainer approved integrating the reviewed developer changes from `2c5369beae09c638a72f0000a3d444b92b4c2980` into RC, starting at `e456ed387c73b185906bef67852c90b8cdab5033`. The integration preserves both parents, RC rehearsal and notification handling, and the pinned name-only Personal Jailbreak Helper. The diagnostic catalog and app report guidance are included. Development-only diagnostic workflows and the undeployed bot implementation stay on developer. Main integration and public promotion remain separate approvals.

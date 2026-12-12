@@ -6,7 +6,8 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
-from IPADistribution import BUNDLE, source, validate
+from unittest.mock import patch
+from IPADistribution import BUNDLE, MIB, source, validate
 
 class DistributionTests(unittest.TestCase):
     def setUp(self):
@@ -38,6 +39,13 @@ class DistributionTests(unittest.TestCase):
         app = metadata["apps"][0]
         entry = app["versions"][0]
         self.assertEqual(app["bundleIdentifier"], BUNDLE)
+        self.assertEqual(metadata["iconURL"], f"https://raw.githubusercontent.com/{repo}/"+ "a"*40 + "/Branding/AngelGarlic.webp")
+        self.assertEqual(app["iconURL"], metadata["iconURL"])
+        self.assertEqual(entry["date"], "2026-12-05T00:00:00Z")
+        self.assertEqual(app["versionDate"], entry["date"])
+        self.assertEqual(app["minOSVersion"], entry["minOSVersion"])
+        self.assertEqual(app["downloadURL"], entry["downloadURL"])
+        self.assertEqual(app["size"], entry["size"])
         self.assertEqual(entry["version"], "0.4.23")
         self.assertEqual(entry["buildVersion"], "275")
         self.assertEqual(entry["minOSVersion"], "17.0")
@@ -99,6 +107,29 @@ class DistributionTests(unittest.TestCase):
         self.write()
         with self.assertRaisesRegex(ValueError, "bundle identifier"):
             self.validate()
+
+    def test_oversized_expansion_rejected_before_inflation(self):
+        self.write([("Payload/App.app/large", b"data")])
+        with zipfile.ZipFile(self.ipa) as archive:
+            entries = archive.infolist()
+        entries[-1].file_size = 200 * MIB
+        with patch.object(zipfile.ZipFile, "infolist", return_value=entries), \
+                patch.object(zipfile.ZipFile, "testzip") as check_crc:
+            with self.assertRaisesRegex(ValueError, "IPA expansion"):
+                self.validate()
+            check_crc.assert_not_called()
+
+    def test_diagnostic_catalog_matches_source_bytes(self):
+        expected = self.ipa.with_name("DiagnosticCatalog.json")
+        expected.write_bytes(b'{"schema":1}')
+        catalog = "Payload/App.app/DiagnosticCatalog.json"
+        for extras in ([], [(catalog, b'{"schema":2}')]):
+            with self.subTest(extras=extras):
+                self.write(extras)
+                with self.assertRaisesRegex(ValueError, "diagnostic catalog"):
+                    validate(self.ipa, "0.4.23", "275", diagnostic_catalog=expected)
+        self.write([(catalog, expected.read_bytes())])
+        validate(self.ipa, "0.4.23", "275", diagnostic_catalog=expected)
 
     def test_bad_repository_rejected(self):
         self.write()

@@ -39,7 +39,8 @@ final class GarlicSavesAccountTests:XCTestCase {
     func testAuthorizationRequiresLiveVerification() {
         typealias State = GarlicSavesAuthorizationState
         XCTAssertEqual(State.resolve(hasCredentials:false,checking:false,verified:false,rejected:false,unavailable:false),.missing)
-        XCTAssertEqual(State.resolve(hasCredentials:true,checking:false,verified:false,rejected:false,unavailable:false),.checking)
+        XCTAssertEqual(State.resolve(hasCredentials:true,checking:false,verified:false,rejected:false,unavailable:false),.unavailable)
+        XCTAssertEqual(State.resolve(hasCredentials:true,checking:true,verified:false,rejected:false,unavailable:false),.checking)
         XCTAssertEqual(State.resolve(hasCredentials:true,checking:true,verified:true,rejected:false,unavailable:false),.checking)
         XCTAssertEqual(State.resolve(hasCredentials:true,checking:false,verified:true,rejected:false,unavailable:false),.verified)
         XCTAssertEqual(State.resolve(hasCredentials:true,checking:false,verified:false,rejected:true,unavailable:true),.rejected)

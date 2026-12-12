@@ -847,7 +847,7 @@
 "Save server key" = "Save server key";
 "Cancel editing" = "Cancel editing";
 "Edit server key" = "Edit server key";
-"Finish queued jobs before switching servers or keys." = "Finish queued jobs before switching servers or keys.";
+"Finish active work or resolve unfinished submitted jobs before switching servers or keys." = "Finish active work or resolve unfinished submitted jobs before switching servers or keys.";
 "Refresh" = "Refresh";
 "Retry" = "Retry";
 "Check your connection and try again." = "Check your connection and try again.";
@@ -1497,7 +1497,7 @@
 
 "Free queue count unavailable" = "Free queue count unavailable";
 
-"Free queue is full (250 jobs). Wait until the queue drops below 250 or use Priority. Your saves are kept." = "Free queue is full (250 jobs). Wait until the queue drops below 250 or use Priority. Your saves are kept.";
+"Free queue is full (500 jobs). Wait until the queue drops below 500 or use Priority. Your saves are kept." = "Free queue is full (500 jobs). Wait until the queue drops below 500 or use Priority. Your saves are kept.";
 
 "Checking queue…" = "Checking queue…";
 
@@ -1593,3 +1593,79 @@
 "This requests a public release only if every server-side gate passes." = "This requests a public release only if every server-side gate passes.";
 "Developer" = "Developer";
 "Checking developer builds…" = "Checking developer builds…";
+
+"Personal Jailbreak Helper - Experimental" = "Personal Jailbreak Helper - Experimental";
+
+"Personal Jailbreak Helper" = "Personal Jailbreak Helper";
+
+"Personal Jailbreak Helper selected" = "Personal Jailbreak Helper selected";
+"Local worker diagnostics" = "Local worker diagnostics";
+
+// Hosted server and Oracle settings
+"Hosted server" = "Hosted server";
+"Server settings" = "Server settings";
+"Reauthorize GarlicSaves" = "Reauthorize GarlicSaves";
+"Reauthorize server" = "Reauthorize server";
+"Server dashboard" = "Server dashboard";
+"Not configured" = "Not configured";
+"Select your jailbroken PS5 and start the local helper before enabling local processing." = "Select your jailbroken PS5 and start the local helper before enabling local processing.";
+"Decrypt, encrypt and resign using your JB PS5. When off, saves use the selected hosted server." = "Decrypt, encrypt and resign using your JB PS5. When off, saves use the selected hosted server.";
+"Use your JB PS5 for pairing and transfer keys. When off, transfers use the selected hosted server." = "Use your JB PS5 for pairing and transfer keys. When off, transfers use the selected hosted server.";
+"Switch to hosted server?" = "Switch to hosted server?";
+"Interrupted local saves will return to the pending queue. Original files and completed results are kept. Nothing is uploaded until you manually start the queue with the selected server." = "Interrupted local saves will return to the pending queue. Original files and completed results are kept. Nothing is uploaded until you manually start the queue with the selected server.";
+"Use the official GarlicSaves server or a compatible HTTPS server you trust. Enter the server root URL, not the registration page." = "Use the official GarlicSaves server or a compatible HTTPS server you trust. Enter the server root URL, not the registration page.";
+"Server saved." = "Server saved.";
+"Advanced server key" = "Advanced server key";
+"Hide server key" = "Hide server key";
+"Show server key" = "Show server key";
+"Manual server key saved. Not yet verified by the server." = "Manual server key saved. Not yet verified by the server.";
+"Only use a server you trust with your save files. Each server has separate authorization. Your existing key is not sent to another server." = "Only use a server you trust with your save files. Each server has separate authorization. Your existing key is not sent to another server.";
+"Hosted saves are submitted individually on custom servers." = "Hosted saves are submitted individually on custom servers.";
+"Enter a valid HTTPS server root URL." = "Enter a valid HTTPS server root URL.";
+"Finish the current transfer review before changing the transfer Oracle." = "Finish the current transfer review before changing the transfer Oracle.";
+"Authorize this installation on the selected server." = "Authorize this installation on the selected server.";
+"Server changed." = "Server changed.";
+"Finish or resolve queued jobs before changing the server." = "Finish or resolve queued jobs before changing the server.";
+"Finish or resolve queued jobs before changing the server key." = "Finish or resolve queued jobs before changing the server key.";
+"Enter a valid nonempty server key." = "Enter a valid nonempty server key.";
+"Active work is running. Wait for it to finish or cancel it in Activity." = "Active work is running. Wait for it to finish or cancel it in Activity.";
+"Console discovery is running. Try again when it finishes." = "Console discovery is running. Try again when it finishes.";
+"Finish active transfers before changing the transfer Oracle." = "Finish active transfers before changing the transfer Oracle.";
+
+// Hosted server queue recovery
+"Finish the current transfer review before changing servers." = "Finish the current transfer review before changing servers.";
+"Finish or cancel authorization before changing servers." = "Finish or cancel authorization before changing servers.";
+"Authorization cleanup is pending. Check Diagnostics before switching." = "Authorization cleanup is pending. Check Diagnostics before switching.";
+"Confirmed failed jobs can be requeued without submitting them." = "Confirmed failed jobs can be requeued without submitting them.";
+"Resolve the unfinished jobs listed below on the current server before switching." = "Resolve the unfinished jobs listed below on the current server before switching.";
+"Requeue failed saves" = "Requeue failed saves";
+"Requeue failed saves?" = "Requeue failed saves?";
+"Original files are kept. No jobs will be submitted until you manually start the queue." = "Original files are kept. No jobs will be submitted until you manually start the queue.";
+
+// Custom server authorization errors
+"The selected server returned HTTP 404 for /api/v1/device/code. Ask its administrator whether device authorization is supported." = "The selected server returned HTTP 404 for /api/v1/device/code. Ask its administrator whether device authorization is supported.";
+"The selected server returned HTTP 404 for /api/v1/device/token. Request a new code or contact its administrator." = "The selected server returned HTTP 404 for /api/v1/device/token. Request a new code or contact its administrator.";
+
+"Christmas Garlic" = "Christmas Garlic";
+
+"Free queue closed" = "Free queue closed";
+"Free queue closed. New free jobs are paused. Your saves and accepted jobs are kept." = "Free queue closed. New free jobs are paused. Your saves and accepted jobs are kept.";
+
+"Experimental download layout" = "Experimental download layout";
+"Try a simpler save picker with a fixed download button and collapsible PSN profiles. Turn this off to return to the original layout." = "Try a simpler save picker with a fixed download button and collapsible PSN profiles. Turn this off to return to the original layout.";
+
+
+"Using account default" = "Using account default";
+
+// Release verification
+"Advanced firmware settings" = "Advanced firmware settings";
+"Advanced worker settings" = "Advanced worker settings";
+"Build number" = "Build number";
+"Latest version unavailable" = "Latest version unavailable";
+"Minimum supported version" = "Minimum supported version";
+"Open iOS app settings" = "Open iOS app settings";
+"Power confirmation completed" = "Power confirmation completed";
+"Preview non-priority user" = "Preview non-priority user";
+"Visual preview only." = "Visual preview only.";
+"Unknown date" = "Unknown date";
+"Unable to verify the saved IPA. Download it again before sharing or opening a signer." = "Unable to verify the saved IPA. Download it again before sharing or opening a signer.";

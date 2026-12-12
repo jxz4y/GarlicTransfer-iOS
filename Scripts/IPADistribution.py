@@ -23,13 +23,14 @@ def digest(path):
     with path.open("rb") as f:
         return hashlib.file_digest(f, "sha256").hexdigest()
 
-def validate(path, version, build):
+def validate(path, version, build, *, diagnostic_catalog=None):
     require(VERSION.fullmatch(version), "Invalid marketing version")
     require(re.fullmatch(r"[1-9][0-9]*", build), "Invalid build number")
     require(path.name in (f"GarlicTransfer-iOS-{version}.ipa", f"GarlicTransfer-iOS-{version}-b{build}.ipa"), "IPA filename/version mismatch")
     require(0 < path.stat().st_size <= 128*MIB, "IPA empty or exceeds updater's 128 MiB limit")
     with zipfile.ZipFile(path) as archive:
         names, apps = set(), set()
+        expanded = 0
         for item in archive.infolist():
             name = item.filename.rstrip("/")
             parts = name.split("/")
@@ -45,9 +46,17 @@ def validate(path, version, build):
                 apps.add(parts[1])
             require(not re.search(r"\.(p12|mobileprovision|key|pem|db|sqlite|sqlite3)$", name, re.I),
                     "Unexpected credential or database in IPA")
+            expanded += item.file_size
+            require(expanded <= 200*MIB, "IPA expansion exceeds the updater's 200 MiB limit")
         require(len(apps) == 1, "IPA must contain exactly one top-level app")
         require(archive.testzip() is None, "IPA ZIP integrity check failed")
         prefix = "Payload/" + next(iter(apps)) + "/"
+        if diagnostic_catalog is not None:
+            expected = diagnostic_catalog.read_bytes()
+            name = prefix + "DiagnosticCatalog.json"
+            require(name in archive.namelist() and archive.getinfo(name).file_size == len(expected)
+                    and archive.read(name) == expected, "Bundled diagnostic catalog is missing or differs from source")
+        require(archive.getinfo(prefix + "Info.plist").file_size <= 65536, "IPA Info.plist exceeds updater limit")
         info = plistlib.loads(archive.read(prefix + "Info.plist"))
         require(info.get("CFBundleIdentifier") == BUNDLE, "Unexpected bundle identifier")
         require(info.get("CFBundleShortVersionString") == version and info.get("GarlicBuildVersion") == version,
@@ -89,8 +98,13 @@ def source(path, info, privacy, permissions, repo, revision, date=None):
     require(info["CFBundleIdentifier"] == BUNDLE, "Unexpected bundle identifier")
     require(path.name in (f"GarlicTransfer-iOS-{version}.ipa", f"GarlicTransfer-iOS-{version}-b{build}.ipa"), "Unexpected IPA filename")
     site = f"https://github.com/{repo}"
-    icon = f"https://raw.githubusercontent.com/{repo}/{revision}/Branding/WindowsIcon.png"
+    icon = f"https://raw.githubusercontent.com/{repo}/{revision}/Branding/AngelGarlic.webp"
     date = date or datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+    # A full UTC ISO-8601 date also works with clients using strict date decoders.
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
+        date += "T00:00:00Z"
+    require(date.endswith("Z"), "Source date must use UTC")
+    datetime.datetime.fromisoformat(date.replace("Z", "+00:00"))
     entry = {
         "version": version, "buildVersion": build, "date": date,
         "downloadURL": f"{site}/releases/download/v{version}/{path.name}",
@@ -110,6 +124,7 @@ def source(path, info, privacy, permissions, repo, revision, date=None):
             "iconURL": icon, "tintColor": "#40C9D8", "category": "utilities",
             "versions": [entry],
             "version": version, "versionDate": date, "versionDescription": entry["localizedDescription"],
+            "minOSVersion": entry["minOSVersion"],
             "downloadURL": entry["downloadURL"], "size": entry["size"],
             "appPermissions": {"entitlements": sorted(set(permissions)), "privacy": privacy},
         }], "news": [],
@@ -124,9 +139,10 @@ def main():
     p.add_argument("--app-dir", type=Path)
     p.add_argument("--repository")
     p.add_argument("--revision")
+    p.add_argument("--diagnostic-catalog", type=Path)
     args = p.parse_args()
     try:
-        info, privacy = validate(args.ipa, args.version, args.build)
+        info, privacy = validate(args.ipa, args.version, args.build, diagnostic_catalog=args.diagnostic_catalog)
         size = args.ipa.stat().st_size
         print(f"IPA validated: {size:,} bytes ({size/MIB:.2f} MiB), SHA-256 {digest(args.ipa)}")
         if size >= 30*MIB:

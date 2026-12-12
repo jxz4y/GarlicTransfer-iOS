@@ -85,3 +85,39 @@ extension WorkspaceTests {
         XCTAssertFalse(try fm.contentsOfDirectory(atPath:parent.path).contains(where:{$0.hasPrefix("extract-")}))
     }
 }
+
+extension WorkspaceTests {
+    func testSelectedExportUsesOriginalSlotNamesAndPreservesDuplicates()throws {
+        let fm=FileManager.default
+        let root=fm.temporaryDirectory.appendingPathComponent(UUID().uuidString,isDirectory:true)
+        try fm.createDirectory(at:root,withIntermediateDirectories:true)
+        defer{try? fm.removeItem(at:root)}
+        var inputs:[(id:UUID,url:URL)]=[]
+        for (index,name) in ["sdimg_SAVEDATASARC0001","sdimg_SAVEDATASARC0001","sdimg_sce_sdmemory"].enumerated() {
+            let id=UUID()
+            let folder=root.appendingPathComponent(id.uuidString,isDirectory:true)
+            let sys=folder.appendingPathComponent("sce_sys",isDirectory:true)
+            try fm.createDirectory(at:sys,withIntermediateDirectories:true)
+            let metadata=try JSONSerialization.data(withJSONObject:["schema_version":1,"platform":"PS5","encrypted_name":name,"original_image_size_bytes":8388608])
+            try metadata.write(to:folder.appendingPathComponent("chives.json"))
+            try Data([1]).write(to:sys.appendingPathComponent("param.sfo"))
+            try Data([2]).write(to:sys.appendingPathComponent("keystone"))
+            try Data([UInt8(index)]).write(to:folder.appendingPathComponent("save.dat"))
+            inputs.append((id,folder))
+        }
+        let zip=root.appendingPathComponent("export.zip")
+        try SaveWorkspace.archiveSelected(inputs,to:zip,limit:65536)
+        var output:[String:Data]=[:]
+        try SaveOwner.visitArchiveFiles(Data(contentsOf:zip)){output[$0]=$1}
+        XCTAssertEqual(output["SAVEDATASARC0001/save.dat"],Data([0]))
+        XCTAssertEqual(output["SAVEDATASARC0001 (2)/save.dat"],Data([1]))
+        XCTAssertEqual(output["sce_sdmemory/save.dat"],Data([2]))
+        XCTAssertEqual(output["sce_sdmemory/sce_sys/keystone"],Data([2]))
+        XCTAssertEqual(output.count,12)
+        XCTAssertFalse(output.keys.contains{key in inputs.contains{key.contains($0.id.uuidString)}})
+        let extracted=root.appendingPathComponent("reimport",isDirectory:true)
+        try fm.createDirectory(at:extracted,withIntermediateDirectories:true)
+        try SaveOwner.extractArchive(at:zip,to:extracted)
+        XCTAssertEqual(try SaveWorkspace.roots(extracted).count,3)
+    }
+}

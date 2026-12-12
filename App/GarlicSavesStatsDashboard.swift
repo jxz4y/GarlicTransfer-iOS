@@ -129,16 +129,16 @@ import GarlicCore
             .init(label:"Total users",value:s.totalUsers.formatted(),icon:"person.2"),
             .init(label:"Online now",value:s.onlineNow.formatted(),icon:"waveform.path"),
             .init(label:"Users / day",value:s.usersPerDay.formatted(.number.precision(.fractionLength(1))),icon:"person.crop.circle"),
-            .init(label:"Jobs in last 7 days",value:s.weeklyJobs.formatted(),icon:"calendar"),
             .init(label:"Completed saves / min",value:s.stats.spm.formatted(.number.precision(.fractionLength(1))),icon:"bolt.fill"),
             .init(label:"Save submissions / min",value:s.saveSubmissionsPerMin.map{$0.formatted(.number.precision(.fractionLength(1)))} ?? "—",icon:"square.and.arrow.up"),
             .init(label:"PPR submissions / min",value:s.pprSubmissionsPerMin.map{$0.formatted(.number.precision(.fractionLength(1)))} ?? "—",icon:"key"),
             .init(label:"Success rate",value:s.stats.rate,icon:"checkmark.shield"),
             .init(label:"Total jobs",value:s.stats.total.formatted(),icon:"externaldrive"),
-            .init(label:"Weekly active users",value:s.wau.formatted(),icon:"person.2.wave.2"),
-            .init(label:"Completed jobs",value:s.stats.done.formatted(),icon:"checkmark.circle"),
-            .init(label:"Failed jobs",value:s.stats.failed.formatted(),icon:"exclamationmark.circle")
+            .init(label:"Weekly active users",value:s.wau.formatted(),icon:"person.2.wave.2")
         ]
+    }
+    private func showsOperation(_ operation:String)->Bool {
+        !["reregion","save-swap","quickcodes"].contains(operation)
     }
     private func operationLabel(_ operation:String)->String {
         switch operation {
@@ -160,17 +160,22 @@ import GarlicCore
         NavigationStack {
             ScrollView {
                 VStack(alignment:.leading,spacing:16) {
-                    if let q=store.queueSnapshot,store.snapshot==nil || store.unavailable || q.freeQueued != nil {
+                    if let q=store.queueSnapshot,store.snapshot==nil || store.unavailable || q.freeQueued != nil || q.freeQueueClosed != nil {
                         VStack(alignment:.leading,spacing:8) {
                             if store.snapshot==nil || store.unavailable {
                                 LabeledContent("Queued",value:q.queued.formatted())
                                 LabeledContent("Workers online",value:q.workersOnline.formatted())
                             }
-                            if let free=FreeQueuePolicy.freshCount(q.freeQueued,timestamp:q.updatedAt,now:now) {
-                                Label(LocalizedStringKey(free>=FreeQueuePolicy.limit ? "Free queue is full" : "Free queue limit"),systemImage:"tray.full")
-                                    .foregroundStyle(free>=FreeQueuePolicy.limit ? Color.orange : accent)
+                            let closed=FreeQueuePolicy.freshClosure(q.freeQueueClosed,timestamp:q.updatedAt,now:now)
+                            let free=FreeQueuePolicy.freshCount(q.freeQueued,timestamp:q.updatedAt,now:now)
+                            let blocked=FreeQueuePolicy.capacityBlocked(freeCount:free,closed:closed)
+                            if closed != nil || free != nil {
+                                Label(LocalizedStringKey(closed == true ? "Free queue closed" : (blocked ? "Free queue is full" : "Free queue limit")),systemImage:"tray.full")
+                                    .foregroundStyle(blocked ? Color.orange : accent)
+                            }
+                            if let free {
                                 Text("\(free) / \(FreeQueuePolicy.limit) jobs queued").monospacedDigit()
-                                ProgressView(value:Double(min(free,FreeQueuePolicy.limit)),total:Double(FreeQueuePolicy.limit)).tint(free>=FreeQueuePolicy.limit ? .orange : accent)
+                                ProgressView(value:Double(min(free,FreeQueuePolicy.limit)),total:Double(FreeQueuePolicy.limit)).tint(blocked ? Color.orange : accent)
                             }
                             if FreeQueuePolicy.freshCount(0,timestamp:q.updatedAt,now:now)==nil {Text("Queue data may be out of date").foregroundStyle(.secondary)}
                         }.garlicFont(.subheadline).padding(12).background(surface,in:panelShape)
@@ -196,7 +201,7 @@ import GarlicCore
                                     .padding(10).background(surface,in:panelShape).accessibilityElement(children:.combine)
                             }
                         }
-                        if !s.opStats.isEmpty {
+                        if s.opStats.contains(where:{showsOperation($0.operation)}) {
                             operationPanel(s)
                         }
                     } else if store.loading {
@@ -222,10 +227,11 @@ import GarlicCore
         }.tint(accent)
     }
     private func operationPanel(_ s:GarlicStatsSnapshot)->some View {
-        let maxCount=CGFloat(max(1,s.opStats.map(\.totalCount).max() ?? 1))
+        let visibleOperations=s.opStats.filter{showsOperation($0.operation)}
+        let maxCount=CGFloat(max(1,visibleOperations.map(\.totalCount).max() ?? 1))
         return VStack(alignment:.leading,spacing:14) {
             Text("Jobs by operation").garlicFont(.headline)
-            ForEach(s.opStats.sorted{$0.totalCount>$1.totalCount}){op in
+            ForEach(visibleOperations.sorted{$0.totalCount>$1.totalCount}){op in
                 VStack(alignment:.leading,spacing:5) {
                     HStack {
                         Text(LocalizedStringKey(operationLabel(op.operation))).garlicFont(.subheadline)

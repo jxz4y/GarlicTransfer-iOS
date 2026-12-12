@@ -7,37 +7,67 @@ import GarlicCore
     @State private var server=""
     @State private var message=""
     @State private var confirming=false
+    @State private var confirmingFailureReset=false
     @State private var keyDraft=""
     @State private var editingKey=false
     @State private var showingKey=false
     var body:some View {
-        PrivacyTextField("Server URL",text:$server).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled().disabled(!model.canChangeWorkerOrigin)
+        Text("Use the official GarlicSaves server or a compatible HTTPS server you trust. Enter the server root URL, not the registration page.").garlicFont(.caption).foregroundStyle(.secondary)
+        if !model.officialHostedQueue {
+            Text("Hosted saves are submitted individually on custom servers.").garlicFont(.caption).foregroundStyle(.secondary)
+        }
+        PrivacyTextField("Server URL",text:$server).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
             .onAppear{server=model.workerOrigin.absoluteString}
             .alert("Change worker server?",isPresented:$confirming) {
                 Button("Save"){do{try model.setWorkerOrigin(server);server=model.workerOrigin.absoluteString;keyDraft="";editingKey=false;showingKey=false;message="Server saved."}catch{message=error.localizedDescription}}
-                Button("Cancel",role:.cancel){}
-            } message:{Text("Only use a server you trust with your save files. Each server has separate authorization; your existing key is not sent to another server.")}
-        LabeledContent("Server key",value:model.credentials==nil ? "Not configured" : "••••••••••••")
+                Button("Cancel",role:.cancel){server=model.workerOrigin.absoluteString}
+            } message:{Text("Only use a server you trust with your save files. Each server has separate authorization. Your existing key is not sent to another server.")}
+        Button("Save server"){confirming=true}.disabled(!model.canChangeWorkerOrigin || (try? OnlineNetworkSettings.origin(server))==model.workerOrigin || (try? OnlineNetworkSettings.origin(server))==nil)
+        Button("Restore default server"){server=OnlineNetworkSettings.defaultOrigin.absoluteString;confirming=true}.disabled(!model.canChangeWorkerOrigin || model.workerOrigin==OnlineNetworkSettings.defaultOrigin)
+        if (try? OnlineNetworkSettings.origin(server))==nil {
+            Text("Enter a valid HTTPS server root URL.").garlicFont(.caption).foregroundStyle(.secondary)
+        }
+        LabeledContent("Server key",value:model.credentials==nil ? model.localized("Not configured") : "••••••••••••")
         if editingKey {
             HStack {
                 Group {
                     if showingKey && !privacyMode {TextField("Server key",text:$keyDraft)}
                     else {SecureField("Server key",text:$keyDraft)}
                 }.textInputAutocapitalization(.never).autocorrectionDisabled()
-                if !privacyMode {Button {showingKey.toggle()} label:{Image(systemName:showingKey ? "eye.slash" : "eye")}.buttonStyle(.borderless).accessibilityLabel(showingKey ? "Hide server key" : "Show server key")}
+                if !privacyMode {Button {showingKey.toggle()} label:{Image(systemName:showingKey ? "eye.slash" : "eye")}.buttonStyle(.borderless).accessibilityLabel(Text(model.localized(showingKey ? "Hide server key" : "Show server key")))}
             }.disabled(!model.canChangeWorkerOrigin)
             Button("Save server key"){
-                do {try model.setManualWorkerKey(keyDraft);keyDraft="";editingKey=false;showingKey=false;message="Server key saved. It will be used for the next request."}
+                do {try model.setManualWorkerKey(keyDraft);keyDraft="";editingKey=false;showingKey=false;message="Manual server key saved. Not yet verified by the server."}
                 catch {message=error.localizedDescription}
-            }.disabled(!model.canChangeWorkerOrigin || server != model.workerOrigin.absoluteString || keyDraft.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty)
+            }.disabled(!model.canChangeWorkerOrigin || (try? OnlineNetworkSettings.origin(server)) != model.workerOrigin || keyDraft.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty)
             Button("Cancel editing",role:.cancel){keyDraft="";editingKey=false;showingKey=false}
         } else {
-            Button("Edit server key"){keyDraft=model.credentials?.worker_key ?? "";editingKey=true;showingKey=false}.disabled(!model.canChangeWorkerOrigin || server != model.workerOrigin.absoluteString)
+            Button("Edit server key"){keyDraft=model.credentials?.worker_key ?? "";editingKey=true;showingKey=false}.disabled(!model.canChangeWorkerOrigin || (try? OnlineNetworkSettings.origin(server)) != model.workerOrigin)
         }
-        Button("Save server"){confirming=true}.disabled(!model.canChangeWorkerOrigin || server==model.workerOrigin.absoluteString)
-        Button("Restore default server"){server=OnlineNetworkSettings.defaultOrigin.absoluteString;confirming=true}.disabled(!model.canChangeWorkerOrigin)
         if !message.isEmpty {Text(model.localized(privacyMode ? "Hidden in Privacy mode" : message)).garlicFont(.caption).foregroundStyle(.secondary)}
-        if !model.canChangeWorkerOrigin {Text("Finish queued jobs before switching servers or keys.").garlicFont(.caption).foregroundStyle(.secondary)}
+        if let reason=model.hostedServerChangeBlockReason {
+            Text(model.localized(reason)).garlicFont(.caption).foregroundStyle(.secondary)
+            let blockers=model.hostedServerBlockingItems
+            ForEach(["decrypt","encrypt","resign"],id:\.self) { operation in
+                let count=blockers.filter{$0.operation.rawValue==operation}.count
+                if count>0 {
+                    LabeledContent(model.localized(operation.capitalized),value:count.formatted())
+                        .garlicFont(.caption)
+                }
+            }
+            if model.canRequeueHostedServerFailures {
+                Button("Requeue failed saves"){confirmingFailureReset=true}
+                    .confirmationDialog("Requeue failed saves?",isPresented:$confirmingFailureReset,titleVisibility:.visible) {
+                        Button("Requeue failed saves") {
+                            do {try model.requeueHostedServerFailures();message=""}
+                            catch {message=error.localizedDescription}
+                        }
+                        Button("Cancel",role:.cancel){}
+                    } message:{
+                        Text("Original files are kept. No jobs will be submitted until you manually start the queue.")
+                    }
+            }
+        }
     }
 }
 @MainActor struct OnlineProxyView:View {

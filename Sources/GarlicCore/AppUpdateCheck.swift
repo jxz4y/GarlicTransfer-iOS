@@ -48,8 +48,16 @@ public struct AvailableAppBuild:Sendable {
     public var isPrerelease:Bool = false
     public var isActionsArtifact:Bool = false
     public var rawIPAArtifactID:Int64? = nil
+    public var rawIPAArtifactSize:Int64? = nil
+    public var rawIPAArtifactDigest:String? = nil
     public var isRawPreparedArtifact:Bool = false
     public var supportsDirectSigner:Bool {!isRawPreparedArtifact && (!isActionsArtifact || rawIPAArtifactID != nil)}
+    public var hasVerifiedRawIPAArtifact:Bool {
+        guard isActionsArtifact,!isRawPreparedArtifact,let id=rawIPAArtifactID,id>0,id != artifactID,
+              let size=rawIPAArtifactSize,size>0,size<=128*1024*1024,
+              let digest=rawIPAArtifactDigest,digest.range(of:"^sha256:[0-9a-f]{64}$",options:.regularExpression) != nil else{return false}
+        return true
+    }
     /// Actions build numbers increase independently of marketing version.
     /// Public releases retain semantic version ordering.
     public func isNewer(than installed:AppBuildVersion)->Bool {
@@ -440,7 +448,7 @@ public enum ActionsUpdateCheck {
                 $0.size_in_bytes>0 && $0.size_in_bytes<=128*1024*1024 &&
                 $0.digest?.lowercased().range(of:"^sha256:[0-9a-f]{64}$",options:.regularExpression) != nil
             }
-            return AvailableAppBuild(version:version,runID:run,artifactID:item.id,digest:digest,size:item.size_in_bytes,assetName:version.ipaFilename,tag:"",isPrerelease:true,isActionsArtifact:true,rawIPAArtifactID:raw?.id)
+            return AvailableAppBuild(version:version,runID:run,artifactID:item.id,digest:digest,size:item.size_in_bytes,assetName:version.ipaFilename,tag:"",isPrerelease:true,isActionsArtifact:true,rawIPAArtifactID:raw?.id,rawIPAArtifactSize:raw?.size_in_bytes,rawIPAArtifactDigest:raw?.digest?.lowercased())
         }
         return nil
     }
@@ -880,33 +888,48 @@ public enum ActionsUpdateCheck {
             .max{($0.published_at ?? "") < ($1.published_at ?? "")}.flatMap{marker($0.body)}
     }
     public static func editableChangelog(_ messages:[String])->String {
-        let ignored=#"^(docs|ci|chore|merge|test|build)(?:[(: ]|$)|\[skip ci\]|^Trigger (?:candidate|development) build|^(?:Integrate verified|Validate exact public release proof|Record |Cover exact run receipts|Accept only exact candidate-qualified|Route CI |Keep UI fix on dev)"#
-        let rewrites:[(String,String)]=[
-            (#"^(?:Repair candidate routing and reconcile successful promotion reruns|Fix publication recovery)"#,"Fixed release publishing and recovery."),
-            (#"^Omit build number from public release titles"#,"Simplified release titles."),
-            (#"^(?:Rename in-app Actions source to Developer|Use developer branch for Development updates and builds|Route Development builds and updater to dedicated dev branch)"#,"Improved developer updates."),
-            (#"^Remove obsolete duplicate public update button"#,"Cleaned up the publishing screen."),
+        let ignored=#"^(docs|ci|chore|merge|test|build)(?:[(: ]|$)|\[skip ci\]"#
+        let reviewed:[String:String]=[
+            "support native resizing of existing game files in original cow experiment":"Added experimental resizing of original save files.",
+            "add verified official volunteer payload transport and receipt policy":"Added official GarlicSaves volunteer worker support.",
+            "add volunteer consent ui and protect personal jobs from worker conflicts":"Protected personal save jobs from volunteer worker conflicts.",
+            "add dedicated volunteer worker deployment logs":"Added volunteer worker activity logs.",
+            "add volunteer configuration draft and consented export":"Improved volunteer worker setup and configuration.",
+            "add experimental consent-based volunteer ftp configuration":"Improved volunteer worker setup and configuration.",
+            "support first-time volunteer worker setup with generated key":"Improved volunteer worker setup and configuration.",
+            "simplify volunteer setup and verify official payload version":"Improved volunteer worker setup and configuration.",
+            "add volunteer setup guide and in-app official key page":"Improved volunteer worker setup and configuration.",
+            "verify oracle authorization against the server":"Improved GarlicSaves authorization checks.",
+            "hide redundant oracle authorization status":"Simplified GarlicSaves authorization status.",
+            "add validated volunteer configuration text editor":"Improved volunteer worker setup and configuration.",
+            "restore default supporter card for unauthorized accounts":"Fixed supporter card display.",
+            "fix save grouping":"Fixed save grouping.",
         ]
         var lines=[String](),seen=Set<String>()
         for message in messages {
-            var first=String(message.prefix{!$0.isNewline}).trimmingCharacters(in:.whitespacesAndNewlines)
+            let parts=message.split(omittingEmptySubsequences:false,whereSeparator:{$0.isNewline})
+            var first=(parts.first.map(String.init) ?? "").trimmingCharacters(in:.whitespacesAndNewlines)
             guard !first.isEmpty,first.range(of:ignored,options:[.regularExpression,.caseInsensitive]) == nil else{continue}
             first=first.replacingOccurrences(of:#"^(?:feat|fix|perf|refactor)(?:\([^)]*\))?:\s*"#,with:"",options:[.regularExpression,.caseInsensitive])
-            first=first.replacingOccurrences(of:"<!--",with:"").replacingOccurrences(of:"-->",with:"").trimmingCharacters(in:.whitespacesAndNewlines)
-            if let rewrite=rewrites.first(where:{first.range(of:$0.0,options:[.regularExpression,.caseInsensitive]) != nil}) {first=rewrite.1}
-            guard !first.isEmpty else{continue}
-            if first.count>120 {
-                let prefix=String(first.prefix(117))
-                first=(prefix.lastIndex(of:" ").map{String(prefix[..<$0])} ?? prefix)+"..."
+            // Explicit maintainer-written Release-note: trailers or reviewed
+            // user-facing summaries only. Never publish raw commit subjects.
+            var candidates=parts.dropFirst().compactMap { part -> String? in
+                let line=part.trimmingCharacters(in:.whitespacesAndNewlines)
+                guard line.lowercased().hasPrefix("release-note:") else{return nil}
+                return String(line.dropFirst("Release-note:".count)).trimmingCharacters(in:.whitespacesAndNewlines)
             }
-            let key=first.trimmingCharacters(in:CharacterSet(charactersIn:".")).lowercased()
-            guard seen.insert(key).inserted else{continue}
-            let line="- "+first
-            guard (lines+[line]).joined(separator:"\n").utf8.count<=4000 else{break}
-            lines.append(line)
-            if lines.count==6 {break}
+            if candidates.isEmpty,let note=reviewed[first.lowercased()] {candidates=[note]}
+            for note in candidates {
+                guard !note.isEmpty,note.unicodeScalars.count<=120,!note.contains("<!--"),!note.contains("-->") else{continue}
+                let key=note.trimmingCharacters(in:CharacterSet(charactersIn:".")).lowercased()
+                guard seen.insert(key).inserted else{continue}
+                let line="- "+note
+                guard (lines+[line]).joined(separator:"\n").utf8.count<=4000 else{break}
+                lines.append(line)
+                if lines.count==6 {return lines.joined(separator:"\n")}
+            }
         }
-        return lines.isEmpty ? "- Maintenance and stability improvements." : lines.joined(separator:"\n")
+        return lines.isEmpty ? "- No user-facing changes recorded." : lines.joined(separator:"\n")
     }
     public static func generateChangelog(version:String,type:PublicReleaseType,token:String)async throws->String {
         guard let parsed=AppBuildVersion(version:version,build:108),parsed.version==version,version.utf8.count<=29,

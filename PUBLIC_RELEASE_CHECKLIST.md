@@ -1,10 +1,29 @@
 # Stable public release checklist
 
-Target: stable 0.4.23. No public promotion has been approved by this checklist. Historical audit and hardware evidence applies to the identified builds, not automatically to the final prepared IPA.
+Target stable 0.4.25. Historical audit and hardware evidence applies to the identified builds. Release-candidate promotion, main integration and publication each require approval.
 
 This is the standalone iOS distribution repository. The initial upstream iOS contribution was merged in [GarlicTransfer PR #70](https://github.com/earthonion/GarlicTransfer/pull/70) on December 6, 2026. Latest standalone synchronization is separate. Historical private development data and builds must not be copied into the public project.
 
-## Public source gate
+## Active release gates for v0.4.25
+
+- [x] Verify public [v0.4.24 build 529](https://github.com/jxz4y/GarlicTransfer-iOS/releases/tag/v0.4.24) at `d9738731c1f228e86c7d63261a9b7993b25defca`. [Developer #501](https://github.com/jxz4y/GarlicTransfer-iOS/actions/runs/48922202497) passed core tests, helper compilation, localization, legal checks, iOS compilation, ad-hoc signing, packaging and both IPA uploads. The maintainer reported that the development build worked.
+- [x] Review the v0.4.24-to-developer changes and newly reachable history. See [security findings](SECURITY_AUDIT.md#v0425-developer-audit) and the [promotion plan](RELEASE_ROADMAP.md#v0425-developer-audit-and-promotion-plan).
+- [x] [Developer #502](https://github.com/jxz4y/GarlicTransfer-iOS/actions/runs/48928822559) succeeded on `38a31f29c4869f7b9b09db07c80d6c978ce75c32`. Checked Swift tests, native compilation, ad-hoc signing, packaging, legal and localization steps. Downloaded and validated [raw development IPA](https://github.com/jxz4y/GarlicTransfer-iOS/actions/runs/48928822559/artifacts/16597172344), v0.4.25 build 590, 16,938,748 bytes, SHA-256 `ba40820b80f9208a879ab22cfcb14138c3b66af9c67a5efc9305016a7f05124f`. The [ZIP fallback](https://github.com/jxz4y/GarlicTransfer-iOS/actions/runs/48928822559/artifacts/16596967785) matches that raw IPA. Exact-device installation remains open.
+- [ ] Confirm optional Discord notification access. The [build-completion notification](https://github.com/jxz4y/GarlicTransfer-iOS/actions/runs/48929925759) reported Discord HTTP 403 for one configured recipient. The iOS build and IPA uploads succeeded independently.
+- [x] The maintainer approved RC integration and stable IPA preparation. Integrated the reviewed developer source with both branch histories, RC-specific rehearsal and notifications, the pinned name-only Personal Jailbreak Helper and existing promotion gates. Development-only diagnostic workflows and bot implementation remain on developer.
+- [ ] Run native RC CI, schema-2 preparation and rehearsal. Verify GarlicTransfer, `dev.garlictransfer.ios`, marketing version 0.4.25, iOS/iPadOS 17+, increasing build number, commit, run, raw IPA filename and SHA-256. Verify stable source and aliases.
+- [ ] Clean install the **exact prepared IPA** and upgrade from public build 529 and the latest developer build. Verify retained saves, results, queue, pairing, PSN profiles, credentials and appearance. Record the build, device, OS, firmware, topology and outcome.
+- [ ] Test with disposable fixtures. Cover discovery and manual IP, multiple consoles, download/upload, cancellation, reconnection, finish/reboot and in-game save validity. Earlier PS5 Ethernet with iPhone Wi-Fi worked. Device USB-C Ethernet remains unverified. Exercise the 1 GiB hosted client bound, 80 MiB chunk threshold, low disk, cancellation, result validation and 20-save grouping.
+- [ ] Test decrypt, encrypt, resign, supported ReRegion, batch import/export and date-group slot names. Recover an accepted job after app restart, download interruption and reauthorization using a disposable installation. Verify that uncertain submissions are held.
+- [ ] Test direct-IP Personal Jailbreak Helper on the firmware 5.50 console, discovery pause/resume, retained pairing, explicit start/stop and Local Oracle on a trusted LAN. Retain the experimental restrictions.
+- [ ] Check signed public updates, raw and ZIP development downloads, cancellation and modified local IPA rejection, Feather and LiveContainer, and stable SideStore/AltStore parsing. Check developer and publishing controls with and without permission.
+- [ ] On iPhone and iPad, verify Home, the changed picker and settings, five languages, Privacy Mode, diagnostic codes and synthetic redaction, light/dark appearance, large Dynamic Type, VoiceOver and Reduce Motion.
+- [ ] Confirm distribution rights for artwork, notices and exact corresponding IPA/helper source, repository protections, private contact and owner gates. Sign the exact prepared metadata offline after device sign-off and verify the read-only preflight.
+- [ ] Obtain separate approvals for main integration and publication. Revalidate approved source ancestry and signed preparation. Keep the owner gate disabled while testing. Later authorized publication must reuse the tested IPA and verify anonymous assets, updater and source URLs before disabling the gate again.
+
+Custom-server API improvements and 32-save batches remain deferred pending upstream support. The Diagnostics Discord bot remains undeployed.
+
+## Historical first-release source gate
 
 - [x] Clean source-only migration to a new repository, without the old development commit history, tags or releases.
 - [x] Remove obsolete databases and block database and credential files from the build source and IPA.

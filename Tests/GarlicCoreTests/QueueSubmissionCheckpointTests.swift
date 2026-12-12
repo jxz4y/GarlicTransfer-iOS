@@ -12,6 +12,30 @@ final class QueueSubmissionCheckpointTests:XCTestCase {
 
     private enum DiskFailure:Error {case write}
 
+    func testHostedServerChangeAllowsOnlyUnsubmittedPendingInputsAndTerminalItems() {
+        XCTAssertFalse(QueueRecovery.blocksHostedServerChange(phase:"pending",hasRemoteBinding:false,hasOutput:false))
+        XCTAssertTrue(QueueRecovery.blocksHostedServerChange(phase:"pending",hasRemoteBinding:true,hasOutput:false))
+        XCTAssertTrue(QueueRecovery.blocksHostedServerChange(phase:"pending",hasRemoteBinding:false,hasOutput:true))
+        for phase in ["submitting","known","failed","local-interrupted","unknown"] {
+            XCTAssertTrue(QueueRecovery.blocksHostedServerChange(phase:phase,hasRemoteBinding:false,hasOutput:false),phase)
+            XCTAssertTrue(QueueRecovery.blocksHostedServerChange(phase:phase,hasRemoteBinding:true,hasOutput:false),phase)
+        }
+        for phase in ["done",QueueRecovery.savedInputPhase] {
+            XCTAssertFalse(QueueRecovery.blocksHostedServerChange(phase:phase,hasRemoteBinding:true,hasOutput:true),phase)
+        }
+    }
+
+    func testOnlyConfirmedFailedHostedJobsCanBeResetForServerChange() {
+        XCTAssertTrue(QueueRecovery.canResetConfirmedHostedFailure(phase:"failed",hasJob:true,hasOutput:false,unavailable:false))
+        for phase in ["pending","known","submitting","local-interrupted","done","saved-input","unknown"] {
+            XCTAssertFalse(QueueRecovery.canResetConfirmedHostedFailure(phase:phase,hasJob:true,hasOutput:false,unavailable:false),phase)
+        }
+        XCTAssertFalse(QueueRecovery.canResetConfirmedHostedFailure(phase:"failed",hasJob:false,hasOutput:false,unavailable:false))
+        XCTAssertFalse(QueueRecovery.canResetConfirmedHostedFailure(phase:"failed",hasJob:true,hasOutput:true,unavailable:false))
+        XCTAssertFalse(QueueRecovery.canResetConfirmedHostedFailure(phase:"failed",hasJob:true,hasOutput:false,unavailable:true))
+        XCTAssertFalse(QueueRecovery.blocksHostedServerChange(phase:"pending",hasRemoteBinding:false,hasOutput:false))
+    }
+
     func testFailedResetLeavesBatchUnconfirmedInMemoryAndOnDisk()throws {
         let before=[Entry(),Entry()]
         var visible=before

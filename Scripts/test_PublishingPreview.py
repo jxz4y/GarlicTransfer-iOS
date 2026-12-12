@@ -5,21 +5,24 @@ class PublishingPreviewTests(unittest.TestCase):
     def test_short_public_notes(self):
         from PublishingPreview import generated_notes
         notes = generated_notes([
-            "Integrate verified developer publishing fixes and preserve release history",
+            "Support native resizing of existing game files in original CoW experiment",
+            "Require resize-capable experimental helper and update iOS encryption guidance",
+            "Add volunteer configuration draft and consented export",
+            "Simplify volunteer setup and verify official payload version",
             "Repair candidate routing and reconcile successful promotion reruns",
             "Omit build number from public release titles",
-            "Rename in-app Actions source to Developer",
-            "Use developer branch for Development updates and builds",
-            "Remove obsolete duplicate public update button",
-            "ci: internal",
+            "ci: internal\nRelease-note: Not a public change.",
+            "Internal transport implementation\nRelease-note: Improved PS5 connection reliability.",
+            "Another commit\nRelease-note: Improved PS5 connection reliability.",
         ])
         self.assertEqual(notes.splitlines(), [
-            "Fixed release publishing and recovery.",
-            "Simplified release titles.",
-            "Improved developer updates.",
-            "Cleaned up the publishing screen.",
+            "Added experimental resizing of original save files.",
+            "Improved volunteer worker setup and configuration.",
+            "Improved PS5 connection reliability.",
         ])
-        self.assertEqual(len(generated_notes([f"Fix issue {i}" for i in range(12)]).splitlines()), 6)
+        self.assertEqual(generated_notes(["Fix issue 1", "ci: internal"]), "No user-facing changes recorded.")
+        self.assertEqual(len(generated_notes([f"Feature {i}\nRelease-note: User change {i}." for i in range(12)]).splitlines()), 6)
+        self.assertEqual(generated_notes(["Feature\nRelease-note: <!-- hidden -->"]), "No user-facing changes recorded.")
         self.assertIn("#### What's Changed", history("0.4.24", "526", notes))
         self.assertIn("- Custom maintainer notes", history("0.4.24", "526", "Custom maintainer notes"))
 

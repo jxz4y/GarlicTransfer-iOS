@@ -20,44 +20,41 @@ private final class UpdateDownloadDelegate:NSObject,URLSessionDownloadDelegate,@
     }
 }
 enum UpdateIPADownload {
-    static func fetch(build:AvailableAppBuild,token:String?=nil,progress:@escaping @Sendable (Double)async->Void)async throws->URL {
-        let limit:Int64=128*1024*1024
-        guard build.artifactID>0,build.size>0,build.size<=limit else{throw WorkerError.invalid("Update artifact exceeds the 128 MiB limit.")}
-        let configuration=URLSessionConfiguration.ephemeral
-        OnlineNetworkSettings.apply(OnlineNetworkSettings.savedProxy,to:configuration)
-        configuration.urlCache=nil;configuration.httpCookieStorage=nil;configuration.httpShouldSetCookies=false
-        configuration.urlCredentialStorage=nil
-        configuration.timeoutIntervalForRequest=30;configuration.timeoutIntervalForResource=1800
-        let delegate=UpdateDownloadDelegate(limit:limit,progress:progress)
-        let session=URLSession(configuration:configuration,delegate:delegate,delegateQueue:nil)
-        defer{session.finishTasksAndInvalidate()}
-        let url:URL
-        if build.isActionsArtifact {
-            guard let token,!token.isEmpty else{throw WorkerError.invalid("Add an Actions read-only token first.")}
-            url=try await ActionsUpdateCheck.archiveURL(build:build,token:token)
-        } else {url=try await FeatherUpdateDownload.publicAssetURL(build:build)}
-        try Task.checkCancellation()
-        await progress(0)
-        // New request, no Authorization header. Redirects remain disabled.
-        let (temporary,downloadResponse)=try await session.download(for:URLRequest(url:url))
-        defer{try? FileManager.default.removeItem(at:temporary)}
-        guard let result=downloadResponse as? HTTPURLResponse,result.statusCode==200 else {
-            throw WorkerError.invalid("Artifact download failed. Check for updates and retry.")
+    struct Receipt:Sendable {
+        let file:URL
+        let size:UInt64
+        let sha256:String
+
+        func verify()throws {
+            let info=try file.resourceValues(forKeys:[.isRegularFileKey,.isSymbolicLinkKey])
+            guard info.isRegularFile==true,info.isSymbolicLink != true else {
+                throw WorkerError.invalid("Update checksum did not match GitHub. Download discarded.")
+            }
+            _=try DiskSaveIO.verifyDownloadedCopy(file,size:size,sha256:sha256)
         }
-        let size=try temporary.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? 0
-        guard size>0,Int64(size)==build.size,Int64(size)<=limit else{throw WorkerError.invalid("Downloaded IPA size does not match the release.")}
-        try Task.checkCancellation()
-        await progress(1)
-        let work=Task.detached(priority:.utility) {
-            let data=try Data(contentsOf:temporary,options:.mappedIfSafe)
-            guard let expected=build.digest else{throw WorkerError.invalid("Release checksum missing.")}
-            let actual="sha256:"+SHA256.hash(data:data).map{String(format:"%02x",$0)}.joined()
-            guard actual==expected.lowercased() else{throw WorkerError.invalid("Update checksum did not match GitHub. Download discarded.")}
-            try Task.checkCancellation()
-            return try build.isActionsArtifact && !build.isRawPreparedArtifact ? SaveOwner.updateIPA(data,expected:build.version) : SaveOwner.validateRawUpdateIPA(data,expected:build.version)
+    }
+
+    static func fetch(build:AvailableAppBuild,token:String?=nil,progress:@escaping @Sendable (Double)async->Void)async throws->Receipt {
+        let ipa:Data
+        if build.hasVerifiedRawIPAArtifact {
+            do {
+                ipa=try await verifiedBytes(build:build,token:token,raw:true,progress:progress)
+            } catch {
+                try Task.checkCancellation()
+                // A read-only raw artifact failure can safely fall back to
+                // the original ZIP, which has its own size and checksum.
+                ipa=try await verifiedBytes(build:build,token:token,raw:false,progress:progress)
+            }
+        } else {
+            ipa=try await verifiedBytes(build:build,token:token,raw:false,progress:progress)
         }
-        let ipa=try await withTaskCancellationHandler(operation:{try await work.value},onCancel:{work.cancel()})
         try Task.checkCancellation()
+        let checksum=SHA256.hash(data:ipa).map{String(format:"%02x",$0)}.joined()
+        let file=try store(ipa,build:build)
+        return Receipt(file:file,size:UInt64(ipa.count),sha256:checksum)
+    }
+
+    private static func store(_ ipa:Data,build:AvailableAppBuild)throws->URL {
         let fm=FileManager.default
         let root=fm.urls(for:.documentDirectory,in:.userDomainMask)[0].appendingPathComponent("Updates",isDirectory:true)
         try fm.createDirectory(at:root,withIntermediateDirectories:true)
@@ -147,4 +144,45 @@ enum UpdateIPADownload {
             throw error
         }
     }
+    private static func verifiedBytes(build:AvailableAppBuild,token:String?,raw:Bool,progress:@escaping @Sendable (Double)async->Void)async throws->Data {
+        let limit:Int64=128*1024*1024
+        guard build.artifactID>0,build.size>0,build.size<=limit else{throw WorkerError.invalid("Update artifact exceeds the 128 MiB limit.")}
+        let configuration=URLSessionConfiguration.ephemeral
+        OnlineNetworkSettings.apply(OnlineNetworkSettings.savedProxy,to:configuration)
+        configuration.urlCache=nil;configuration.httpCookieStorage=nil;configuration.httpShouldSetCookies=false
+        configuration.urlCredentialStorage=nil
+        configuration.timeoutIntervalForRequest=30;configuration.timeoutIntervalForResource=1800
+        let expectedSize=raw ? (build.rawIPAArtifactSize ?? 0) : build.size
+        let expectedDigest=raw ? build.rawIPAArtifactDigest : build.digest
+        guard expectedSize>0,expectedSize<=limit,let expectedDigest else{throw WorkerError.invalid("Release checksum missing.")}
+        let delegate=UpdateDownloadDelegate(limit:expectedSize,progress:progress)
+        let session=URLSession(configuration:configuration,delegate:delegate,delegateQueue:nil)
+        defer{session.finishTasksAndInvalidate()}
+        let url:URL
+        if build.isActionsArtifact {
+            guard let token,!token.isEmpty else{throw WorkerError.invalid("Add an Actions read-only token first.")}
+            url=try await (raw ? ActionsUpdateCheck.rawIPAURL(build:build,token:token) : ActionsUpdateCheck.archiveURL(build:build,token:token))
+        } else {url=try await FeatherUpdateDownload.publicAssetURL(build:build)}
+        try Task.checkCancellation()
+        await progress(0)
+        // New request, no Authorization header. Redirects remain disabled.
+        let (temporary,downloadResponse)=try await session.download(for:URLRequest(url:url))
+        defer{try? FileManager.default.removeItem(at:temporary)}
+        guard let result=downloadResponse as? HTTPURLResponse,result.statusCode==200 else {
+            throw WorkerError.invalid("Artifact download failed. Check for updates and retry.")
+        }
+        let size=try temporary.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? 0
+        guard size>0,Int64(size)==expectedSize,Int64(size)<=limit else{throw WorkerError.invalid("Downloaded IPA size does not match the release.")}
+        try Task.checkCancellation()
+        await progress(1)
+        let work=Task.detached(priority:.utility) {
+            let data=try Data(contentsOf:temporary,options:.mappedIfSafe)
+            let actual="sha256:"+SHA256.hash(data:data).map{String(format:"%02x",$0)}.joined()
+            guard actual==expectedDigest.lowercased() else{throw WorkerError.invalid("Update checksum did not match GitHub. Download discarded.")}
+            try Task.checkCancellation()
+            return try build.isActionsArtifact && !build.isRawPreparedArtifact && !raw ? SaveOwner.updateIPA(data,expected:build.version) : SaveOwner.validateRawUpdateIPA(data,expected:build.version)
+        }
+        return try await withTaskCancellationHandler(operation:{try await work.value},onCancel:{work.cancel()})
+    }
+
 }

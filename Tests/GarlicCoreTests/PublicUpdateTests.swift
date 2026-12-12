@@ -46,24 +46,26 @@ final class PublicUpdateTests:XCTestCase {
 
     func testEditableChangelogFiltersAndBounds() {
         let notes=ActionsUpdateCheck.editableChangelog(["Fix save grouping\nDetails","ci: update cache","Docs: notes","Merge branch","Build package","Trigger candidate build","Keep me [skip ci]","Added support"])
-        XCTAssertEqual(notes,"- Fix save grouping\n- Added support")
-        XCTAssertEqual(ActionsUpdateCheck.editableChangelog(["ci: only"]),"- Maintenance and stability improvements.")
-        let long=ActionsUpdateCheck.editableChangelog([String(repeating:"😀",count:1500)])
-        XCTAssertLessThanOrEqual(long.utf8.count,4000)
-        XCTAssertFalse(ActionsUpdateCheck.editableChangelog(["Fix <!-- hidden -->"]).contains("<!--"))
+        XCTAssertEqual(notes,"- Fixed save grouping.")
+        XCTAssertEqual(ActionsUpdateCheck.editableChangelog(["ci: only","Unreviewed internal change"]),"- No user-facing changes recorded.")
+        let long=ActionsUpdateCheck.editableChangelog(["Feature\nRelease-note: "+String(repeating:"😀",count:1500)])
+        XCTAssertEqual(long,"- No user-facing changes recorded.")
+        XCTAssertEqual(ActionsUpdateCheck.editableChangelog(["Fix\nRelease-note: <!-- hidden -->"]),"- No user-facing changes recorded.")
     }
     func testShortPublicChangelog() {
         let messages=[
-            "Integrate verified developer publishing fixes and preserve release history",
+            "Support native resizing of existing game files in original CoW experiment",
+            "Require resize-capable experimental helper and update iOS encryption guidance",
+            "Add volunteer configuration draft and consented export",
+            "Simplify volunteer setup and verify official payload version",
             "Repair candidate routing and reconcile successful promotion reruns",
             "Omit build number from public release titles",
-            "Rename in-app Actions source to Developer",
-            "Use developer branch for Development updates and builds",
-            "Remove obsolete duplicate public update button",
-            "ci: internal"
+            "ci: internal\nRelease-note: Not a public change.",
+            "Internal transport implementation\nRelease-note: Improved PS5 connection reliability.",
+            "Another commit\nRelease-note: Improved PS5 connection reliability."
         ]
-        XCTAssertEqual(ActionsUpdateCheck.editableChangelog(messages),"- Fixed release publishing and recovery.\n- Simplified release titles.\n- Improved developer updates.\n- Cleaned up the publishing screen.")
-        XCTAssertEqual(ActionsUpdateCheck.editableChangelog((0..<12).map{"Fix issue \($0)"}).split(separator:"\n").count,6)
+        XCTAssertEqual(ActionsUpdateCheck.editableChangelog(messages),"- Added experimental resizing of original save files.\n- Improved volunteer worker setup and configuration.\n- Improved PS5 connection reliability.")
+        XCTAssertEqual(ActionsUpdateCheck.editableChangelog((0..<12).map{"Feature \($0)\nRelease-note: User change \($0)."}).split(separator:"\n").count,6)
     }
     func testChangelogSourceSelection()throws {
         let old=String(repeating:"a",count:40),current=String(repeating:"b",count:40)
@@ -429,6 +431,15 @@ final class PublicUpdateTests:XCTestCase {
         let result=try XCTUnwrap(ActionsUpdateCheck.artifactBuild(data,version:version,run:99))
         XCTAssertEqual(result.artifactID,1)
         XCTAssertEqual(result.rawIPAArtifactID,2)
+        XCTAssertEqual(result.rawIPAArtifactSize,1900)
+        XCTAssertEqual(result.rawIPAArtifactDigest,digest)
+        XCTAssertTrue(result.hasVerifiedRawIPAArtifact)
+        var incomplete=result
+        incomplete.rawIPAArtifactDigest=nil
+        XCTAssertFalse(incomplete.hasVerifiedRawIPAArtifact)
+        incomplete=result
+        incomplete.rawIPAArtifactSize=129*1024*1024
+        XCTAssertFalse(incomplete.hasVerifiedRawIPAArtifact)
         XCTAssertEqual(result.digest,digest)
         XCTAssertTrue(result.supportsDirectSigner)
     }

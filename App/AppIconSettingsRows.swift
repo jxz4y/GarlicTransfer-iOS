@@ -27,7 +27,8 @@ struct AppIconSettingsView: View {
     var body: some View {
         List {
             Section {
-                iconRow("Angel Garlic", preview: "AngelIconPreview", name: nil, isDefault: true)
+                iconRow("Christmas Garlic", preview: "ChristmasIconPreview", name: nil, isDefault: true)
+                iconRow("Angel Garlic", preview: "AngelIconPreview", name: "AngelIcon")
                 iconRow("Enhanced Garlic", preview: "EnhancedIconPreview", name: "EnhancedIcon")
                 iconRow("Classic Garlic", preview: "ClassicIconPreview", name: "ClassicIcon")
                 if changing {
