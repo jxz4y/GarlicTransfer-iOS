@@ -426,7 +426,7 @@ private enum PublicPromotionJournal {
                 await self.refreshReadAccess()
                 guard self.developerAccessGranted,self.readGeneration==generation,
                       UpdateTokenStore.load()==token,self.preparedUpdate==prepared,!Task.isCancelled else{return}
-                self.preparedIPA=file
+                self.preparedIPA=file.file
                 self.publishMessage="Prepared IPA verified. Download and test the exact IPA."
             } catch {
                 self.publishMessage=Task.isCancelled ? "Download cancelled." : (error is WorkerError ? error.localizedDescription : "Unable to download IPA. Check your connection or browse GitHub builds.")
@@ -592,7 +592,7 @@ private enum PublicPromotionJournal {
     @Published private(set) var lastChecked:Date?
     @Published private(set) var downloading=false
     @Published private(set) var downloadProgress:Double?
-    @Published private(set) var downloadedIPA:URL?
+    @Published private var downloadedIPA:UpdateIPADownload.Receipt?
     private var downloadedRunID:Int64?
     private var downloadedArtifactID:Int64?
     @Published private(set) var downloadMessage=""
@@ -657,13 +657,33 @@ private enum PublicPromotionJournal {
     func localIPA(for build:AvailableAppBuild)->URL? {
         guard !build.isActionsArtifact || developerAccessGranted else{return nil}
         guard downloadedRunID==build.runID,downloadedArtifactID==build.artifactID,
-              let file=downloadedIPA,FileManager.default.isReadableFile(atPath:file.path) else{return nil}
+              let file=downloadedIPA?.file,FileManager.default.isReadableFile(atPath:file.path) else{return nil}
         return file
     }
     func openSigningApp(_ build:AvailableAppBuild,open:@escaping @MainActor (URL)->Void) {
         guard !busy,(!build.isActionsArtifact || developerAccessGranted) else{return}
-        if let file=localIPA(for:build) {open(file)}
-        else {download(build,onReady:open)}
+        guard localIPA(for:build) != nil,let receipt=downloadedIPA else {
+            download(build,onReady:open)
+            return
+        }
+        // Files/Finder can change Documents after a download was verified.
+        downloading=true;downloadProgress=nil;downloadMessage="Verifying IPA…"
+        downloadTask=Task { [weak self] in
+            guard let self else{return}
+            defer{self.downloading=false;self.downloadTask=nil}
+            do {
+                try await BlockingIO.run {try receipt.verify()}
+                try Task.checkCancellation()
+                guard !build.isActionsArtifact || self.developerAccessGranted else{return}
+                self.downloadMessage=""
+                open(receipt.file)
+            } catch is CancellationError {
+                self.downloadMessage="Download cancelled."
+            } catch {
+                self.downloadedIPA=nil
+                self.downloadMessage="Unable to verify the saved IPA. Download it again before sharing or opening a signer."
+            }
+        }
     }
     func download(_ build:AvailableAppBuild,onReady:(@MainActor (URL)->Void)?=nil) {
         guard !busy,(!build.isActionsArtifact || developerAccessGranted) else{return}
@@ -694,7 +714,7 @@ private enum PublicPromotionJournal {
                     self.downloadMessage=""
                     self.downloadConfirmationTask=nil
                 }
-                if !Task.isCancelled {onReady?(file)}
+                if !Task.isCancelled {onReady?(file.file)}
             } catch {
                 self.downloadMessage=Task.isCancelled ? "Download cancelled." : (error is WorkerError ? error.localizedDescription : "Unable to download IPA. Check your connection or browse GitHub builds.")
             }
@@ -1084,8 +1104,9 @@ private enum PublicPromotionJournal {
                         Text("The verified IPA will be saved to Files. Import it from GarlicTransfer → Updates in your signing app.")
                     }
                     if !monitor.signerMessage.isEmpty {Text(localized(privacyMode ? "Hidden in Privacy mode" : monitor.signerMessage)).garlicFont(.caption).foregroundStyle(.secondary)}
-                    if let file=monitor.localIPA(for:latest) {
-                        ShareLink(item:file){Label("Share IPA",systemImage:"square.and.arrow.up")}
+                    if monitor.localIPA(for:latest) != nil {
+                        Button {openNativeSigner(latest)} label:{Label("Share IPA",systemImage:"square.and.arrow.up")}
+                            .disabled(monitor.busy)
                     }
                     Link(destination:latest.page){Label(LocalizedStringKey(latest.isActionsArtifact ? "View build on GitHub" : "View release on GitHub"),systemImage:"safari")}
                 }

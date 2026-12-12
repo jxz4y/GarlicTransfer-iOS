@@ -1657,4 +1657,15 @@
 
 "Using account default" = "Using account default";
 
-
+// Release verification
+"Advanced firmware settings" = "Advanced firmware settings";
+"Advanced worker settings" = "Advanced worker settings";
+"Build number" = "Build number";
+"Latest version unavailable" = "Latest version unavailable";
+"Minimum supported version" = "Minimum supported version";
+"Open iOS app settings" = "Open iOS app settings";
+"Power confirmation completed" = "Power confirmation completed";
+"Preview non-priority user" = "Preview non-priority user";
+"Visual preview only." = "Visual preview only.";
+"Unknown date" = "Unknown date";
+"Unable to verify the saved IPA. Download it again before sharing or opening a signer." = "Unable to verify the saved IPA. Download it again before sharing or opening a signer.";

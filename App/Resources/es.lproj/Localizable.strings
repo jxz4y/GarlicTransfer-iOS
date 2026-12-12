@@ -1657,4 +1657,15 @@
 
 "Using account default" = "Usando el modo predeterminado de la cuenta";
 
-
+// Release verification
+"Advanced firmware settings" = "Ajustes avanzados del firmware";
+"Advanced worker settings" = "Ajustes avanzados del worker";
+"Build number" = "Número de compilación";
+"Latest version unavailable" = "Última versión no disponible";
+"Minimum supported version" = "Versión mínima compatible";
+"Open iOS app settings" = "Abrir los ajustes de la app en iOS";
+"Power confirmation completed" = "Confirmación de encendido completada";
+"Preview non-priority user" = "Vista previa para usuarios sin prioridad";
+"Visual preview only." = "Solo es una vista previa de la interfaz.";
+"Unknown date" = "Fecha desconocida";
+"Unable to verify the saved IPA. Download it again before sharing or opening a signer." = "No se pudo verificar el IPA guardado. Vuelve a descargarlo antes de compartirlo o abrir una app de firma.";

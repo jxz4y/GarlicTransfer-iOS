@@ -1,6 +1,6 @@
 # Garlic Diagnostics (developer)
 
-The shared catalog is App/Resources/DiagnosticCatalog.json. Codes are stable, independent of the app language and never reused for another meaning. Existing activity text is retained and recognized events receive severity and a code at display/export time. Exports use the original diagnostic text (English for app-generated messages) rather than the UI translation. Unknown events remain unchanged. The app's existing credential and personal-data redaction stays in place. This is initial coverage, not a complete taxonomy. The local Save Editor is not yet usable and has no active error code.
+The shared catalog is App/Resources/DiagnosticCatalog.json. Codes are stable, independent of the app language and never reused for another meaning. Existing activity text is retained and recognized events receive severity and a code at display and export time. Exports use the original diagnostic text so the same codes can be recognized across languages. Unknown events remain unchanged. The app continues to redact credentials and personal data. The catalog covers the listed cases.
 
 The bot is a separate opt-in service, not the existing outbound build notification workflow. Use a dedicated Discord application and bot, invite it to your support server with the bot and applications.commands scopes and minimal permissions. No message-content intent is required. Run from this checkout:
 

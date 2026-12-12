@@ -1657,4 +1657,15 @@
 
 "Using account default" = "正在使用账户默认模式";
 
-
+// Release verification
+"Advanced firmware settings" = "高级固件设置";
+"Advanced worker settings" = "高级工作程序设置";
+"Build number" = "构建编号";
+"Latest version unavailable" = "最新版本不可用";
+"Minimum supported version" = "最低支持版本";
+"Open iOS app settings" = "打开 iOS 应用设置";
+"Power confirmation completed" = "电源确认已完成";
+"Preview non-priority user" = "预览非优先用户界面";
+"Visual preview only." = "仅预览界面。";
+"Unknown date" = "日期未知";
+"Unable to verify the saved IPA. Download it again before sharing or opening a signer." = "无法验证已保存的 IPA。请重新下载后再分享或打开签名应用。";

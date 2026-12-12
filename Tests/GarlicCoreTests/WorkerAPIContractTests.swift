@@ -302,6 +302,12 @@ final class WorkerAPIContractTests:XCTestCase {
     }
 
     func testSameInstallationReplacementDeniedOnSecondOutstandingJob()async {
+        for status in [403,404] {
+            await checkSameInstallationReplacementDenial(status)
+        }
+    }
+
+    private func checkSameInstallationReplacementDenial(_ status:Int)async {
         let requests=RequestCounter()
         let (worker,host)=client {request in
             let path=request.url?.lastPathComponent
@@ -315,7 +321,7 @@ final class WorkerAPIContractTests:XCTestCase {
                 return (200,[:],Data(#"{"status":"running"}"#.utf8))
             case "second-job":
                 XCTAssertEqual(request.value(forHTTPHeaderField:"X-Job-Token"),"second-token")
-                return (403,[:],Data())
+                return (status,[:],Data())
             default:
                 XCTFail("Unexpected request")
                 return nil
@@ -327,10 +333,12 @@ final class WorkerAPIContractTests:XCTestCase {
         let first=Job(job_id:"first-job",job_token:"first-token")
         let second=Job(job_id:"second-job",job_token:"second-token")
         do {
-            try await worker.verifyReplacement(replacement,previous:old,jobs:[first,first,second],hasBoundWork:true,hasUnidentifiedWork:true)
+            try await worker.verifyReplacement(replacement,previous:old,jobs:[first,first,second],
+                                               hasBoundWork:true,hasUnidentifiedWork:false,allowMissingJobs:true)
             XCTFail("A replacement denied access to a job must not be saved")
         } catch {
-            guard case WorkerError.http(403,_)=error else{return XCTFail(error.localizedDescription)}
+            guard case WorkerError.http(let actual,_)=error else{return XCTFail(error.localizedDescription)}
+            XCTAssertEqual(actual,status)
         }
         XCTAssertEqual(requests.value,2)
     }

@@ -493,8 +493,8 @@ public final class WorkerClient: @unchecked Sendable {
         for job in jobs where verified.insert(job).inserted {
             do {try await verifyAccess(to:job,key:replacement.worker_key,replacement:replacement)}
             catch WorkerError.http(let status,let reason) where allowMissingJobs && !hasUnidentifiedWork &&
-                (status==404 || (status==403 && previous?.installation_id != replacement.installation_id &&
-                    reason != GarlicSavesAuthorizationState.installationMismatchMessage)) {
+                previous?.installation_id != replacement.installation_id &&
+                (status==404 || (status==403 && reason != GarlicSavesAuthorizationState.installationMismatchMessage)) {
                 // A revoked installation's job may be hidden or forbidden
                 // under a newly approved installation. Keep its ID for review.
                 missing.insert(job)
