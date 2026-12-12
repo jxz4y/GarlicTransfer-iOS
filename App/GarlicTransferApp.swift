@@ -1935,7 +1935,7 @@ struct Item: Codable, QueueSubmissionEntry {
     func setForeground(_ active:Bool) {
         foreground=active
         UIApplication.shared.isIdleTimerDisabled=active && busy && keepAwake
-        if active {pruneActivityLogs();refreshAccountSoon(force:true)}
+        if active {pruneActivityLogs()}
         monitorFreeQueue(active)
         scheduleActivityLogCleanup()
         reconnectLoop?.cancel()
@@ -3678,7 +3678,6 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
         .tint(accent)
         .onChange(of:tab){_,value in
             saveDeletion=nil
-            if value == .settings {Task{await model.refreshAccountStatus()}}
             if value == .home || value == .saves || value == .activity {
                 Task{await model.refreshFreeQueue()}
             }
@@ -3690,6 +3689,14 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             if phase == .active {
                 model.publishExistingFiles()
                 updates.checkOnStartup()
+            }
+        }
+        .task(id:scenePhase) {
+            guard scenePhase == .active else{return}
+            await model.refreshAccountStatus(force:true)
+            while !Task.isCancelled {
+                do {try await Task.sleep(for:.seconds(60))} catch{return}
+                await model.refreshAccountStatus()
             }
         }
         .task(id:scenePhase) {
@@ -5091,7 +5098,6 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             Button("Other") {openFeedback(bug:false)}
             Button("Cancel",role:.cancel) {}
         }
-        .task {await model.refreshAccountStatus()}
     }
     private func settingsDestination(_ page:SettingsPage)->AnyView {
         switch page {
@@ -5186,14 +5192,6 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             }
             }.listRowBackground(usesCustomSurfaces ? surface : nil)
         }.listStyle(.insetGrouped).modifier(EBTListStyle(enabled:usesEBT && model.paletteColor("background")==nil,skinBackground:skinListBackground)).navigationTitle("Oracle")
-            .task(id:scenePhase) {
-                guard scenePhase == .active else{return}
-                await model.refreshAccountStatus(force:true)
-                while !Task.isCancelled {
-                    do {try await Task.sleep(for:.seconds(60))} catch{return}
-                    await model.refreshAccountStatus()
-                }
-            }
             .sheet(isPresented:$showGarlicSavesStats) {GarlicSavesStatsDashboard(accent:accent,surface:surface,background:background)}
             .confirmationDialog("Switch to hosted server?",isPresented:$confirmLocalBackendSwitch,titleVisibility:.visible) {
                 Button("Switch and requeue interrupted saves") {
