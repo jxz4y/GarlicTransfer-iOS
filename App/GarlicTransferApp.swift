@@ -6025,7 +6025,8 @@ private struct HandoffDraft: Identifiable {
     @ObservedObject private var updates=UpdateMonitor.shared
     @Environment(\.garlicScreenPalette) private var palette
     @AppStorage("privacyMode") private var privacyMode=false
-    @AppStorage("experimentalDownloadLayout") private var experimentalLayout=false
+    // The compact download layout is now standard for every installation.
+    private let experimentalLayout=true
     @ObservedObject var model: Model
     let onSaves: () -> Void
     @Environment(\.dismiss) private var dismiss
