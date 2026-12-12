@@ -1290,6 +1290,11 @@ struct Item: Codable, QueueSubmissionEntry {
     @Published private(set) var queueMessages:[UUID:QueueDisplayMessage]=[:]
     func setProcessingMode(_ mode:QueueProcessingMode) {
         guard !busy,!useLocalWorker,mode == .standard || !fastProcessingLocked else{return}
+        // Selecting the account default restores automatic priority-based selection.
+        if mode == accountDefaultProcessingMode {
+            resetProcessingMode()
+            return
+        }
         manualProcessingMode=mode
         UserDefaults.standard.set(mode.rawValue,forKey:"queueProcessingMode")
     }
