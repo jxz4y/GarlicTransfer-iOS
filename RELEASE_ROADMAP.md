@@ -239,4 +239,15 @@ Live RC was `e456ed387c73b185906bef67852c90b8cdab5033` and main was `9bb57bc0032
 
 After RC approval, refresh the tips, rehearse integration locally and review both parent diffs. Keep the RC build gates, pinned name-only helper, release history and Discord routing. Retain the equivalent transfer progress wording and coverage already in developer. Keep developer-only runner diagnostics and the undeployed bot outside the public release delta where practical. Verify stable source aliases and the signing key pin. Run RC native CI and schema-2 preparation only after approved integration. Record the exact tested build, source, helper provenance, raw IPA checksum and signer inputs. Main integration and public promotion require separate approvals.
 
-Draft release highlights pending exact-IPA confirmation cover longer transfers that continue while data is moving, easier recovery after authorization problems, exports that preserve original PS5 slot names and clearer diagnostics. Keep prior installers and source receipts for recovery. If publication fails, close the owner gate, preserve immutable tags and prepared artifacts, and reconcile the existing transaction before any approved correction.
+### Verified developer build
+
+[Developer #502](https://github.com/jxz4y/GarlicTransfer-iOS/actions/runs/48928822559) passed Swift core tests, native helper compilation, native app compilation, localization, legal verification, IPA validation, ad-hoc signing and raw and standard IPA uploads. Source `38a31f29c4869f7b9b09db07c80d6c978ce75c32` produced v0.4.25 build 590. The [raw IPA](https://github.com/jxz4y/GarlicTransfer-iOS/actions/runs/48928822559/artifacts/16597172344) is 16,938,748 bytes with independently checked SHA-256 `ba40820b80f9208a879ab22cfcb14138c3b66af9c67a5efc9305016a7f05124f`. The [ZIP artifact](https://github.com/jxz4y/GarlicTransfer-iOS/actions/runs/48928822559/artifacts/16596967785) contains identical IPA bytes. The standard and experimental helper resources in this developer build require different qualification from the pinned name-only public helper. Hardware validation of build 590 remains open.
+
+### Draft public release notes
+
+- PS5 uploads can continue beyond the previous time limit while data is moving.
+- The app keeps saves, completed results and job recovery information after authorization problems.
+- Selected save exports keep the original PS5 slot names.
+- Activity reports include diagnostic codes for recognized issues.
+
+Final wording depends on the exact-IPA checks. The hosted service sets upload and queue limits. Some jobs from a previous authorization may require dashboard review. Personal Jailbreak Helper remains experimental, and device USB-C Ethernet remains unverified. Keep prior installers and source receipts for recovery. If publication fails, close the owner gate, preserve tags and prepared artifacts, and reconcile the existing transaction before any approved correction.
