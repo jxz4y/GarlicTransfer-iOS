@@ -1654,26 +1654,7 @@
 "Experimental download layout" = "Experimental download layout";
 "Try a simpler save picker with a fixed download button and collapsible PSN profiles. Turn this off to return to the original layout." = "Try a simpler save picker with a fixed download button and collapsible PSN profiles. Turn this off to return to the original layout.";
 
-"External save editor" = "External save editor";
-"Enable Save Garage handoff" = "Enable Save Garage handoff";
-"Save Garage by NotHGM" = "Save Garage by NotHGM";
-"Editor HTTPS address" = "Editor HTTPS address";
-"Run Save Garage on a trusted computer with secure HTTPS access. Export a decrypted copy, edit it there, then import the edited workspace under Encrypt. No files or credentials are sent automatically." = "Run Save Garage on a trusted computer with secure HTTPS access. Export a decrypted copy, edit it there, then import the edited workspace under Encrypt. No files or credentials are sent automatically.";
-"Open Save Garage" = "Open Save Garage";
-"Save Garage setup guide" = "Save Garage setup guide";
-"Configure an HTTPS editor address in Experimental settings." = "Configure an HTTPS editor address in Experimental settings.";
-"Use only an editor you trust. Editing happens outside GarlicTransfer." = "Use only an editor you trust. Editing happens outside GarlicTransfer.";
-"Replace only the corresponding decrypted story file in an exported workspace copy. Keep the original metadata and all other files." = "Replace only the corresponding decrypted story file in an exported workspace copy. Keep the original metadata and all other files.";
 
 "Using account default" = "Using account default";
 
-"Save Editor" = "Save Editor";
-"Enable local save editor" = "Enable local save editor";
-"The local editor runtime is not included in this build." = "The local editor runtime is not included in this build.";
 
-"Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)" = "Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)";
-"Test embedded Python" = "Test embedded Python";
-"Runs a local runtime diagnostic without opening the editor or any save." = "Runs a local runtime diagnostic without opening the editor or any save.";
-"Python runtime and extension checks passed." = "Python runtime and extension checks passed.";
-"Python initialization failed. Restart the app before testing again." = "Python initialization failed. Restart the app before testing again.";
-"Python extension checks failed." = "Python extension checks failed.";

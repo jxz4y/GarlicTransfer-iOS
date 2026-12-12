@@ -2,15 +2,6 @@ name: Build GarlicTransfer iOS
 on:
   workflow_dispatch:
     inputs:
-      developer_runner:
-        description: Developer macOS toolchain (no effect on main or release-candidate)
-        type: choice
-        default: xcode-27
-        options:
-          - xcode-27
-          - macos-26
-          - macos-15
-          - macos-15-intel
       experimental_helper:
         description: Include experimental local helper (development only)
         type: boolean
@@ -137,9 +128,7 @@ jobs:
   build:
     needs: [native-helper, personal-helper]
     if: ${{ always() && !cancelled() && inputs.promotion_check_run == '' && !inputs.preview_only && (needs.native-helper.result == 'success' || needs.native-helper.result == 'skipped') && (needs.personal-helper.result == 'success' || needs.personal-helper.result == 'skipped') }}
-    # Try the separate Xcode 27 image on developer. Explicit dispatches can
-    # retain Xcode 26 on the original labels. Public/RC remain on Xcode 26.
-    runs-on: ${{ github.ref == 'refs/heads/developer' && (inputs.developer_runner || 'xcode-27') || 'macos-15-intel' }}
+    runs-on: macos-15-intel
     timeout-minutes: 30
     outputs:
       artifact: ${{ steps.package.outputs.artifact }}
@@ -165,24 +154,17 @@ jobs:
             echo "::error::Public publishing requires a separately approved tested IPA promotion. Use preparation on the candidate."
             exit 1
           fi
-      - name: Select required Xcode toolchain
-        env:
-          DEV_RUNNER: ${{ inputs.developer_runner || 'xcode-27' }}
+      - name: Select newest available iOS 26 Xcode
         run: |
+          candidate="$(find /Applications -maxdepth 1 -type d -name 'Xcode_26*.app' | sort -V | tail -n 1)"
           set -euo pipefail
-          major=26
-          if [[ "$GITHUB_REF" == refs/heads/developer && "$DEV_RUNNER" == xcode-27 ]]; then
-            major=27
-          fi
-          candidate="$(find /Applications -maxdepth 1 -type d -name "Xcode_${major}*.app" | sort -V | tail -n 1)"
           if [ -z "$candidate" ]; then
-            echo "::error::The selected Xcode toolchain is required"
+            echo "::error::The iOS 26 Xcode toolchain is required"
             exit 1
           fi
           sudo xcode-select -s "$candidate/Contents/Developer"
           xcodebuild -version | tee "$RUNNER_TEMP/xcode-version.txt"
-          grep -Eq "^Xcode ${major}([.]|$)" "$RUNNER_TEMP/xcode-version.txt"
-          xcrun --sdk iphoneos --show-sdk-version
+          grep -Eq '^Xcode 26([.]|$)' "$RUNNER_TEMP/xcode-version.txt"
       - name: Verify clean source tree
         run: |
           set -euo pipefail
@@ -331,30 +313,9 @@ jobs:
           echo "GARLIC_MARKETING_VERSION=$version" >> "$GITHUB_ENV"
           echo "GARLIC_BUILD_NUMBER=$number" >> "$GITHUB_ENV"
           echo "Build number: $number"
-      - name: Prepare pinned embedded Python (developer only)
-        if: github.ref == 'refs/heads/developer'
-        run: |
-          set -euo pipefail
-          root="$RUNNER_TEMP/garlic-python-ios"
-          mkdir -p "$root"
-          curl -fL --retry 2 --max-time 180 https://github.com/beeware/Python-Apple-support/releases/download/3.13-b19/Python-3.13-iOS-support.b19.tar.gz -o "$RUNNER_TEMP/garlic-python.tar.gz"
-          echo "f1d27dc103e12726381d23e564dca490ebd5ded1ef3d207dce8cdd2deff1dbb7  $RUNNER_TEMP/garlic-python.tar.gz" | shasum -a 256 -c -
-          tar -xzf "$RUNNER_TEMP/garlic-python.tar.gz" -C "$root"
-          test -f "$root/Python.xcframework/ios-arm64/Python.framework/Python"
-          echo "GARLIC_PYTHON_SUPPORT=$root" >> "$GITHUB_ENV"
       - name: Build device app without signing
         run: |
-          set -euo pipefail
-          args=()
-          if [[ -n "${GARLIC_PYTHON_SUPPORT:-}" ]]; then
-            args+=("FRAMEWORK_SEARCH_PATHS=$(printf '%s' "$GARLIC_PYTHON_SUPPORT/Python.xcframework/ios-arm64")" 'OTHER_LDFLAGS=$(inherited) -framework Python' 'GCC_PREPROCESSOR_DEFINITIONS=$(inherited) GARLIC_PYTHON_RUNTIME=1' 'LD_RUNPATH_SEARCH_PATHS=$(inherited) @executable_path/Frameworks')
-          fi
-          xcodebuild -project GarlicTransferIOS.xcodeproj -scheme GarlicTransferIOS -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='' ARCHS=arm64 MARKETING_VERSION="$GARLIC_MARKETING_VERSION" CURRENT_PROJECT_VERSION="$GARLIC_BUILD_NUMBER" "${args[@]}"
-      - name: Install embedded Python into developer app before signing
-        if: github.ref == 'refs/heads/developer'
-        run: |
-          set -euo pipefail
-          python3 Scripts/PackageSaveEditorPython.py "$GARLIC_PYTHON_SUPPORT" build/Build/Products/Release-iphoneos/GarlicTransferIOS.app
+          xcodebuild -project GarlicTransferIOS.xcodeproj -scheme GarlicTransferIOS -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='' ARCHS=arm64 MARKETING_VERSION="$GARLIC_MARKETING_VERSION" CURRENT_PROJECT_VERSION="$GARLIC_BUILD_NUMBER" build
       - name: Restore standard PNG icon resources and verify before signing
         run: |
           python3 Scripts/VerifyAppIcons.py --prepare-app build/Build/Products/Release-iphoneos/GarlicTransferIOS.app

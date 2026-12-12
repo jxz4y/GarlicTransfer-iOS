@@ -1,0 +1,23 @@
+name: Developer macOS runner diagnostic
+on:
+  push:
+    branches: [developer]
+    paths:
+      - '.github/workflows/developer-macos-diagnostic.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  runner:
+    if: github.ref == 'refs/heads/developer'
+    runs-on: macos-15-intel
+    timeout-minutes: 5
+    steps:
+      - name: Verify runner allocation and Xcode
+        run: |
+          set -euo pipefail
+          uname -m
+          sw_vers
+          xcodebuild -version
+          xcodebuild -showsdks
+          echo "macOS runner successfully executed a minimal independent job."

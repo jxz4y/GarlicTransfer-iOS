@@ -1654,26 +1654,7 @@
 "Experimental download layout" = "Disposition de téléchargement expérimentale";
 "Try a simpler save picker with a fixed download button and collapsible PSN profiles. Turn this off to return to the original layout." = "Essayez un sélecteur de sauvegardes simplifié avec un bouton de téléchargement fixe et des profils PSN repliables. Désactivez cette option pour revenir à la disposition d’origine.";
 
-"External save editor" = "Éditeur de sauvegardes externe";
-"Enable Save Garage handoff" = "Activer le transfert vers Save Garage";
-"Save Garage by NotHGM" = "Save Garage par NotHGM";
-"Editor HTTPS address" = "Adresse HTTPS de l’éditeur";
-"Run Save Garage on a trusted computer with secure HTTPS access. Export a decrypted copy, edit it there, then import the edited workspace under Encrypt. No files or credentials are sent automatically." = "Exécutez Save Garage sur un ordinateur de confiance avec un accès HTTPS sécurisé. Exportez une copie déchiffrée, modifiez-la puis importez le dossier modifié dans Chiffrer. Aucun fichier ni identifiant n’est envoyé automatiquement.";
-"Open Save Garage" = "Ouvrir Save Garage";
-"Save Garage setup guide" = "Guide de configuration de Save Garage";
-"Configure an HTTPS editor address in Experimental settings." = "Configurez une adresse HTTPS dans les réglages expérimentaux.";
-"Use only an editor you trust. Editing happens outside GarlicTransfer." = "Utilisez uniquement un éditeur de confiance. La modification se fait hors de GarlicTransfer.";
-"Replace only the corresponding decrypted story file in an exported workspace copy. Keep the original metadata and all other files." = "Remplacez uniquement le fichier de progression déchiffré correspondant dans une copie du dossier exporté. Conservez les métadonnées d’origine et les autres fichiers.";
 
 "Using account default" = "Mode par défaut du compte actif";
 
-"Save Editor" = "Éditeur de sauvegardes";
-"Enable local save editor" = "Activer l’éditeur local";
-"The local editor runtime is not included in this build." = "Cette version n’inclut pas le moteur de l’éditeur local.";
 
-"Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)" = "Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)";
-"Test embedded Python" = "Tester Python intégré";
-"Runs a local runtime diagnostic without opening the editor or any save." = "Exécute un diagnostic local sans ouvrir l’éditeur ni aucune sauvegarde.";
-"Python runtime and extension checks passed." = "Les vérifications de Python et de ses extensions ont réussi.";
-"Python initialization failed. Restart the app before testing again." = "Échec de l’initialisation de Python. Redémarrez l’application avant de réessayer.";
-"Python extension checks failed." = "Échec des vérifications des extensions Python.";

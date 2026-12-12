@@ -1654,26 +1654,7 @@
 "Experimental download layout" = "实验性下载布局";
 "Try a simpler save picker with a fixed download button and collapsible PSN profiles. Turn this off to return to the original layout." = "试用更简洁的存档选择界面，包含固定的下载按钮和可折叠的 PSN 资料。关闭此选项即可恢复原有布局。";
 
-"External save editor" = "外部存档编辑器";
-"Enable Save Garage handoff" = "启用 Save Garage 交接";
-"Save Garage by NotHGM" = "NotHGM 的 Save Garage";
-"Editor HTTPS address" = "编辑器 HTTPS 地址";
-"Run Save Garage on a trusted computer with secure HTTPS access. Export a decrypted copy, edit it there, then import the edited workspace under Encrypt. No files or credentials are sent automatically." = "在可信电脑上运行 Save Garage 并提供安全的 HTTPS 访问。导出解密副本，在那里编辑，再通过加密导入编辑后的工作区。不会自动发送文件或凭据。";
-"Open Save Garage" = "打开 Save Garage";
-"Save Garage setup guide" = "Save Garage 设置指南";
-"Configure an HTTPS editor address in Experimental settings." = "请在实验性设置中配置编辑器 HTTPS 地址。";
-"Use only an editor you trust. Editing happens outside GarlicTransfer." = "仅使用可信编辑器。编辑在 GarlicTransfer 外部进行。";
-"Replace only the corresponding decrypted story file in an exported workspace copy. Keep the original metadata and all other files." = "仅替换导出工作区副本中对应的解密剧情文件。保留原始元数据和其他文件。";
 
 "Using account default" = "正在使用账户默认模式";
 
-"Save Editor" = "存档编辑器";
-"Enable local save editor" = "启用本地存档编辑器";
-"The local editor runtime is not included in this build." = "此版本未包含本地编辑器运行环境。";
 
-"Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)" = "Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)";
-"Test embedded Python" = "测试嵌入式 Python";
-"Runs a local runtime diagnostic without opening the editor or any save." = "运行本地运行时诊断，不打开编辑器或任何存档。";
-"Python runtime and extension checks passed." = "Python 运行时及扩展检查通过。";
-"Python initialization failed. Restart the app before testing again." = "Python 初始化失败。请重启应用后再试。";
-"Python extension checks failed." = "Python 扩展检查失败。";
